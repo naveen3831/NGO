@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import {
   Calendar,
   Clock,
@@ -42,8 +43,8 @@ const AdminMeetings = () => {
     targetAudience: 'All Members',
   });
 
-  const fetchMeetings = async () => {
-    setLoading(true);
+  const fetchMeetings = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const { data } = await API.get('/admin/meetings');
       setMeetings(data || []);
@@ -52,11 +53,13 @@ const AdminMeetings = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchMeetings();
-  }, []);
+  }, [fetchMeetings]);
+
+  useRealtimeRefresh('meetings', () => fetchMeetings(true));
 
   const handleCreateMeeting = async (e) => {
     e.preventDefault();

@@ -34,19 +34,21 @@ const Login = () => {
   const [resetStatus, setResetStatus] = useState(null); // 'sending' | 'sent' | 'error'
   const [resetMessage, setResetMessage] = useState('');
 
-  const { user, isAdmin, isMember, isSuspended, suspendedReason, logout, memberLogin, adminLogin } = useAuth();
+  const { user, isAdmin, isVolunteer, isMember, isSuspended, suspendedReason, logout, login } = useAuth();
   const navigate = useNavigate();
 
-  // If already authenticated (and not suspended), redirect to appropriate console
+  // If already authenticated (and not suspended), redirect automatically to role dashboard
   useEffect(() => {
     if (user && !isSuspended) {
       if (isAdmin) {
         navigate('/admin', { replace: true });
+      } else if (isVolunteer) {
+        navigate('/volunteer', { replace: true });
       } else if (isMember) {
         navigate('/member', { replace: true });
       }
     }
-  }, [user, isAdmin, isMember, isSuspended, navigate]);
+  }, [user, isAdmin, isVolunteer, isMember, isSuspended, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -57,90 +59,30 @@ const Login = () => {
     const cleanIdentifier = identifier.trim();
     const cleanPassword = password.trim();
 
-    // Shorthand: treat 'admin' as 'admin@gmail.com'
-    const targetIdentifier =
-      cleanIdentifier.toLowerCase() === 'admin' ? 'admin@gmail.com' : cleanIdentifier;
-
     try {
-      // 1. Direct admin check
+      const data = await login(cleanIdentifier, cleanPassword);
+      const roleLower = (data?.role || '').toLowerCase();
+
       if (
-        targetIdentifier.toLowerCase() === 'admin@gmail.com' ||
-        targetIdentifier.toLowerCase().includes('admin')
+        ['admin', 'super_admin', 'super admin', 'staff_coordinator', 'staff coordinator', 'staff'].includes(roleLower)
       ) {
-        try {
-          await adminLogin(targetIdentifier, cleanPassword);
-          navigate('/admin', { replace: true });
-          return;
-        } catch (adminFirstErr) {
-          if (
-            adminFirstErr.response?.status === 403 &&
-            (adminFirstErr.response?.data?.code === 'ACCOUNT_SUSPENDED' ||
-              adminFirstErr.response?.data?.suspended)
-          ) {
-            setSuspendedLogin({ reason: adminFirstErr.response?.data?.reason || '' });
-            return;
-          }
-          if (adminFirstErr.response?.status === 401) {
-            setError(
-              adminFirstErr.response?.data?.message ||
-                'Invalid email or password. Please verify your credentials and try again.'
-            );
-            return;
-          }
-        }
-      }
-
-      // 2. Try member authentication
-      try {
-        const memberData = await memberLogin(targetIdentifier, cleanPassword);
-        if (memberData.role === 'admin') {
-          navigate('/admin', { replace: true });
-        } else {
-          navigate('/member', { replace: true });
-        }
-        return;
-      } catch (memberErr) {
-        if (
-          memberErr.response?.status === 403 &&
-          (memberErr.response?.data?.code === 'ACCOUNT_SUSPENDED' ||
-            memberErr.response?.data?.suspended)
-        ) {
-          setSuspendedLogin({ reason: memberErr.response?.data?.reason || '' });
-          return;
-        }
-        if (memberErr.response?.status === 403) {
-          setError(
-            memberErr.response?.data?.message ||
-              'Access denied. Please contact the administrator.'
-          );
-          return;
-        }
-
-        // 3. Fallback: attempt admin authentication
-        try {
-          await adminLogin(targetIdentifier, cleanPassword);
-          navigate('/admin', { replace: true });
-          return;
-        } catch (adminErr) {
-          if (
-            adminErr.response?.status === 403 &&
-            (adminErr.response?.data?.code === 'ACCOUNT_SUSPENDED' ||
-              adminErr.response?.data?.suspended)
-          ) {
-            setSuspendedLogin({ reason: adminErr.response?.data?.reason || '' });
-            return;
-          }
-          setError(
-            adminErr.response?.data?.message ||
-              memberErr.response?.data?.message ||
-              'Invalid credentials. Please verify your email / phone and password.'
-          );
-        }
+        navigate('/admin', { replace: true });
+      } else if (['volunteer', 'general volunteer', 'general_volunteer'].includes(roleLower)) {
+        navigate('/volunteer', { replace: true });
+      } else {
+        navigate(data?.dashboardPath || '/member', { replace: true });
       }
     } catch (err) {
+      if (
+        err.response?.status === 403 &&
+        (err.response?.data?.code === 'ACCOUNT_SUSPENDED' || err.response?.data?.suspended)
+      ) {
+        setSuspendedLogin({ reason: err.response?.data?.reason || '' });
+        return;
+      }
       setError(
         err.response?.data?.message ||
-          'Unable to connect to the authentication service. Please check your connection.'
+          'Invalid credentials. Please verify your email / ID / phone and password.'
       );
     } finally {
       setLoading(false);
@@ -288,7 +230,7 @@ const Login = () => {
           <form onSubmit={handleSubmit} className="eco-form-body">
             <div className="eco-form-field">
               <label className="eco-field-label">
-                Email or Mobile Number
+                Email, ID or Mobile Number
               </label>
               <div className="eco-input-wrapper">
                 <Mail size={16} className="eco-field-icon" />

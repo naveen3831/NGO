@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import API from '../services/api';
+import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
+import PreFooterCTA from '../components/PreFooterCTA';
+import { enhanceCloudinaryUrl } from '../utils/imageUtils';
 
 // Activity assets
 import heroPlantImg from '../assets/hero-plant.jpg';
@@ -29,7 +32,6 @@ import {
   MapPin,
   Calendar,
   ArrowRight,
-  ArrowLeft,
   X,
   ChevronLeft,
   ChevronRight,
@@ -217,7 +219,6 @@ const defaultGalleryItems = [
 ];
 
 const Initiatives = ({ initialTab = 'all' }) => {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryTab = searchParams.get('tab');
   const [activeSection, setActiveSection] = useState(queryTab || initialTab);
@@ -229,6 +230,7 @@ const Initiatives = ({ initialTab = 'all' }) => {
   // Gallery state
   const [activeGalleryFilter, setActiveGalleryFilter] = useState('All');
   const [remoteGalleryItems, setRemoteGalleryItems] = useState([]);
+  const [galleryLoadedFromDb, setGalleryLoadedFromDb] = useState(false);
   const [visibleCount, setVisibleCount] = useState(8);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
@@ -236,65 +238,69 @@ const Initiatives = ({ initialTab = 'all' }) => {
     setActiveSection(queryTab || initialTab);
   }, [queryTab, initialTab]);
 
+  const fetchEvents = useCallback(async () => {
+    try {
+      const { data } = await API.get('/public/events');
+      const list = Array.isArray(data) ? data : Array.isArray(data?.events) ? data.events : null;
+      if (Array.isArray(list)) {
+        const enriched = list.map((e) => {
+          const d = new Date(e.date || Date.now());
+          const isMeeting = (e.eventType || '').toLowerCase().includes('meeting');
+          const isPast = e.status === 'Completed' || d < new Date();
+          return {
+            ...e,
+            bucket: isMeeting ? 'Meetings' : isPast ? 'Past Events' : 'Upcoming',
+            dayLabel: String(d.getDate()).padStart(2, '0'),
+            monthLabel: d.toLocaleDateString('en-US', { month: 'short' }),
+            bannerImage:
+              e.bannerImage ||
+              (isMeeting
+                ? eventsScheduleMeetImg
+                : (e.eventType || '').toLowerCase().includes('plant')
+                ? eventsSchedulePlantImg
+                : eventsScheduleCleanImg),
+          };
+        });
+        setEvents(enriched);
+      }
+    } catch {
+      setEvents(curatedEvents);
+    }
+  }, []);
+
+  const fetchGallery = useCallback(async () => {
+    try {
+      const res = await API.get('/public/gallery');
+      if (Array.isArray(res.data)) {
+        setRemoteGalleryItems(
+          res.data.map((g) => ({
+            id: g._id,
+            title: g.title,
+            category: g.category || 'River Cleaning',
+            location: g.location || 'Godavari Riverfront, Rajahmundry',
+            date:
+              g.dateLabel ||
+              new Date(g.createdAt || Date.now()).toLocaleDateString('en-US', {
+                month: 'long',
+                year: 'numeric',
+              }),
+            image: g.imageUrl,
+          }))
+        );
+        setGalleryLoadedFromDb(true);
+      }
+    } catch {
+      // Fallback to curated default gallery items
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        const { data } = await API.get('/public/events');
-        const list = Array.isArray(data) ? data : Array.isArray(data?.events) ? data.events : [];
-        if (list.length > 0) {
-          const enriched = list.map((e) => {
-            const d = new Date(e.date || Date.now());
-            const isMeeting = (e.eventType || '').toLowerCase().includes('meeting');
-            const isPast = e.status === 'Completed' || d < new Date();
-            return {
-              ...e,
-              bucket: isMeeting ? 'Meetings' : isPast ? 'Past Events' : 'Upcoming',
-              dayLabel: String(d.getDate()).padStart(2, '0'),
-              monthLabel: d.toLocaleDateString('en-US', { month: 'short' }),
-              bannerImage:
-                e.bannerImage ||
-                (isMeeting
-                  ? eventsScheduleMeetImg
-                  : (e.eventType || '').toLowerCase().includes('plant')
-                  ? eventsSchedulePlantImg
-                  : eventsScheduleCleanImg),
-            };
-          });
-          setEvents([...enriched, ...curatedEvents]);
-        }
-      } catch {
-        setEvents(curatedEvents);
-      }
-    };
-
-    const fetchGallery = async () => {
-      try {
-        const res = await API.get('/public/gallery');
-        if (Array.isArray(res.data)) {
-          setRemoteGalleryItems(
-            res.data.map((g) => ({
-              id: g._id,
-              title: g.title,
-              category: g.category || 'River Cleaning',
-              location: g.location || 'Godavari Riverfront, Rajahmundry',
-              date:
-                g.dateLabel ||
-                new Date(g.createdAt || Date.now()).toLocaleDateString('en-US', {
-                  month: 'long',
-                  year: 'numeric',
-                }),
-              image: g.imageUrl,
-            }))
-          );
-        }
-      } catch {
-        // Fallback to curated default gallery items
-      }
-    };
-
     fetchEvents();
     fetchGallery();
-  }, []);
+  }, [fetchEvents, fetchGallery]);
+
+  useRealtimeRefresh('events', fetchEvents);
+  useRealtimeRefresh('gallery', fetchGallery);
 
   const handleSectionSelect = (key) => {
     setActiveSection(key);
@@ -319,8 +325,7 @@ const Initiatives = ({ initialTab = 'all' }) => {
   const eventTabs = ['Upcoming', 'Past Events', 'Meetings'];
   const filteredEvents = events.filter((evt) => evt.bucket === activeEventTab);
 
-  const galleryItems =
-    remoteGalleryItems.length > 0 ? remoteGalleryItems : defaultGalleryItems;
+  const galleryItems = galleryLoadedFromDb ? remoteGalleryItems : defaultGalleryItems;
   const galleryCategories = ['All', 'River Cleaning', 'Plantation', 'Awareness', 'Events'];
   const filteredGallery =
     activeGalleryFilter === 'All'
@@ -329,34 +334,44 @@ const Initiatives = ({ initialTab = 'all' }) => {
   const visibleGalleryItems = filteredGallery.slice(0, visibleCount);
 
   return (
-    <div className="clean-page-wrapper" style={{ minHeight: '100vh', background: '#ffffff', color: '#1e293b' }}>
+    <div
+      className="clean-page-wrapper"
+      style={{
+        minHeight: '100vh',
+        background: 'linear-gradient(180deg, #f8faf9 0%, #ffffff 320px, #ffffff 100%)',
+        color: '#1e293b',
+      }}
+    >
       {/* 1. UNIFIED INITIATIVES HERO BANNER */}
       <HeroBanner
+        bannerKey="initiatives"
         title="Our Initiatives"
-        subtitle="Activities, Events & Conservation Gallery"
+        subtitle="Field Drives, Community Events & River Conservation Archive"
       />
 
-      <div className="container" style={{ maxWidth: '1200px', padding: '1rem 1.5rem 0' }}>
-        <button
-          type="button"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            background: '#f0fdf4',
-            color: '#006B3C',
-            border: '1px solid #bbf7d0',
-            borderRadius: '9999px',
-            padding: '0.4rem 0.95rem',
-            fontSize: '0.84rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-          }}
-        >
-          <ArrowLeft size={15} />
-          <span>Back</span>
-        </button>
+      {/* Floating Segmented Section Switcher */}
+      <div className="eco-initiatives-hub-wrap">
+        <div className="container" style={{ maxWidth: '1200px' }}>
+          <div className="eco-initiatives-hub-bar" role="tablist" aria-label="Initiatives sections">
+            {sectionTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeSection === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleSectionSelect(tab.key)}
+                  className={`eco-initiatives-hub-tab ${isActive ? 'active' : ''}`}
+                >
+                  <Icon size={16} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* 2. ACTIVITIES SECTION */}
@@ -538,7 +553,7 @@ const Initiatives = ({ initialTab = 'all' }) => {
                   <div key={evt._id} className="eco-ref-event-card">
                     <div className="eco-ref-event-img-wrap">
                       <img
-                        src={evt.bannerImage || eventsScheduleCleanImg}
+                        src={enhanceCloudinaryUrl(evt.bannerImage || eventsScheduleCleanImg, 900)}
                         alt={evt.title}
                         className="eco-ref-event-img"
                         loading="lazy"
@@ -609,7 +624,7 @@ const Initiatives = ({ initialTab = 'all' }) => {
                   onKeyDown={(e) => e.key === 'Enter' && setLightboxIndex(idx)}
                 >
                   <img
-                    src={item.image}
+                    src={enhanceCloudinaryUrl(item.image, 900)}
                     alt={item.title}
                     className="eco-ref-photo-img"
                     loading="lazy"
@@ -668,6 +683,32 @@ const Initiatives = ({ initialTab = 'all' }) => {
               overflow: 'hidden',
             }}
           >
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(null)}
+              aria-label="Back to Gallery"
+              style={{
+                position: 'absolute',
+                top: '0.75rem',
+                left: '0.75rem',
+                zIndex: 5,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                borderRadius: '9999px',
+                border: '1px solid rgba(255,255,255,0.25)',
+                background: 'rgba(6, 78, 59, 0.85)',
+                color: '#ffffff',
+                padding: '0.38rem 0.85rem',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                backdropFilter: 'blur(6px)',
+              }}
+            >
+              <ChevronLeft size={15} />
+              <span>Back</span>
+            </button>
             <button
               type="button"
               onClick={() => setLightboxIndex(null)}
@@ -756,63 +797,16 @@ const Initiatives = ({ initialTab = 'all' }) => {
         </div>
       )}
 
-      {/* 5. UNIFIED VOLUNTEER CTA BANNER */}
-      <section
-        style={{
-          background: 'var(--footer-secondary, #006B3C)',
-          color: 'var(--footer-heading, #FFFFFF)',
-          padding: '4rem 1.5rem',
-          textAlign: 'center',
-          borderBottom: '1px solid var(--footer-border, #38845C)',
-        }}
-      >
-        <div style={{ maxWidth: '780px', margin: '0 auto' }}>
-          <h2 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.35rem)', fontWeight: 800, margin: '0 0 0.85rem' }}>
-            Ready to Join the Next Weekend River Cleanup?
-          </h2>
-          <p style={{ fontSize: '1rem', color: '#f0fdf4', lineHeight: 1.7, margin: '0 0 1.75rem' }}>
-            Register once as an active volunteer to get scheduled drive alerts, safety gear, and digital participation certificates.
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <Link
-              to="/register"
-              style={{
-                background: '#ffffff',
-                color: '#1e6e14',
-                padding: '0.8rem 1.85rem',
-                borderRadius: '9999px',
-                fontWeight: 700,
-                fontSize: '0.95rem',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <span>Register Free as Volunteer</span>
-              <ArrowRight size={16} />
-            </Link>
-            <Link
-              to="/contact"
-              style={{
-                background: 'transparent',
-                color: '#ffffff',
-                border: '1px solid rgba(255,255,255,0.6)',
-                padding: '0.8rem 1.85rem',
-                borderRadius: '9999px',
-                fontWeight: 700,
-                fontSize: '0.95rem',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <span>Share Drive Photos</span>
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* 5. LIGHT-THEME VOLUNTEER CTA BANNER */}
+      <PreFooterCTA
+        badge="BE PART OF THE CHANGE"
+        title="Ready to Join the Next Weekend River Cleanup?"
+        subtitle="Register once as an active volunteer to get scheduled drive alerts, safety gear, and digital participation certificates."
+        primaryLabel="Register Free as Volunteer"
+        primaryTo="/register/volunteer"
+        secondaryLabel="Share Drive Photos"
+        secondaryTo="/contact"
+      />
     </div>
   );
 };

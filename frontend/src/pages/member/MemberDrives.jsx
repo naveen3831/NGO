@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import API from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import {
   Calendar,
   Clock,
@@ -18,20 +19,22 @@ const MemberDrives = () => {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('All');
 
-  useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        const { data } = await API.get('/member/events');
-        setEvents(Array.isArray(data) ? data : []);
-      } catch (err) {
-        console.error('Failed to load member events:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchEvents();
+  const fetchEvents = useCallback(async () => {
+    try {
+      const { data } = await API.get('/member/events');
+      setEvents(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error('Failed to load member events:', err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
+
+  useRealtimeRefresh('events', fetchEvents);
 
   const eventTypes = ['All', ...Array.from(new Set(events.map((e) => e.eventType).filter(Boolean)))];
 

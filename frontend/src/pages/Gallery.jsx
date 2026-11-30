@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../services/api';
+import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
+import PreFooterCTA from '../components/PreFooterCTA';
 import galleryCleanKotilingalaImg from '../assets/gallery-clean-kotilingala.jpg';
 import galleryAwareSchoolImg from '../assets/gallery-aware-school.jpg';
 import galleryPlantBundImg from '../assets/gallery-plant-bund.jpg';
@@ -23,36 +25,41 @@ import {
 const Gallery = () => {
   const [activeFilter, setActiveFilter] = useState('All');
   const [remoteItems, setRemoteItems] = useState([]);
+  const [galleryLoadedFromDb, setGalleryLoadedFromDb] = useState(false);
   const [visibleCount, setVisibleCount] = useState(8);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
-  useEffect(() => {
-    const fetchGallery = async () => {
-      try {
-        const res = await API.get('/public/gallery');
-        if (Array.isArray(res.data)) {
-          setRemoteItems(
-            res.data.map((g) => ({
-              id: g._id,
-              title: g.title,
-              category: g.category || 'River Cleaning',
-              location: g.location || 'Godavari Riverfront, Rajahmundry',
-              date:
-                g.dateLabel ||
-                new Date(g.createdAt || Date.now()).toLocaleDateString('en-US', {
-                  month: 'long',
-                  year: 'numeric',
-                }),
-              image: g.imageUrl,
-            }))
-          );
-        }
-      } catch (err) {
-        console.error('Failed to load gallery photos:', err);
+  const fetchGallery = useCallback(async () => {
+    try {
+      const res = await API.get('/public/gallery');
+      if (Array.isArray(res.data)) {
+        setRemoteItems(
+          res.data.map((g) => ({
+            id: g._id,
+            title: g.title,
+            category: g.category || 'River Cleaning',
+            location: g.location || 'Godavari Riverfront, Rajahmundry',
+            date:
+              g.dateLabel ||
+              new Date(g.createdAt || Date.now()).toLocaleDateString('en-US', {
+                month: 'long',
+                year: 'numeric',
+              }),
+            image: g.imageUrl,
+          }))
+        );
+        setGalleryLoadedFromDb(true);
       }
-    };
-    fetchGallery();
+    } catch (err) {
+      console.error('Failed to load gallery photos:', err);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchGallery();
+  }, [fetchGallery]);
+
+  useRealtimeRefresh('gallery', fetchGallery);
 
   const defaultItems = [
     {
@@ -129,7 +136,7 @@ const Gallery = () => {
     },
   ];
 
-  const galleryItems = remoteItems.length > 0 ? remoteItems : defaultItems;
+  const galleryItems = galleryLoadedFromDb ? remoteItems : defaultItems;
   const categories = ['All', 'River Cleaning', 'Plantation', 'Awareness', 'Events'];
 
   const filtered =
@@ -141,8 +148,9 @@ const Gallery = () => {
 
   return (
     <div className="clean-page-wrapper" style={{ minHeight: '100vh', background: '#ffffff', color: '#1e293b' }}>
-      {/* 1. GALLERY HERO BANNER (Matches Reference Design) */}
+      {/* 1. GALLERY HERO BANNER */}
       <HeroBanner
+        bannerKey="initiatives"
         title="Gallery"
         subtitle="Our Journey for a Greener Godavari"
       />
@@ -240,6 +248,32 @@ const Gallery = () => {
             <button
               type="button"
               onClick={() => setLightboxIndex(null)}
+              aria-label="Back to Gallery"
+              style={{
+                position: 'absolute',
+                top: '0.75rem',
+                left: '0.75rem',
+                zIndex: 5,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                borderRadius: '9999px',
+                border: '1px solid rgba(255,255,255,0.25)',
+                background: 'rgba(6, 78, 59, 0.85)',
+                color: '#ffffff',
+                padding: '0.38rem 0.85rem',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                backdropFilter: 'blur(6px)',
+              }}
+            >
+              <ChevronLeft size={15} />
+              <span>Back</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(null)}
               aria-label="Close lightbox"
               style={{
                 position: 'absolute',
@@ -326,44 +360,15 @@ const Gallery = () => {
       )}
 
       {/* 3. COMMUNITY CONTRIBUTIONS CTA */}
-      <section
-        style={{
-          background: 'var(--footer-secondary, #006B3C)',
-          color: 'var(--footer-heading, #FFFFFF)',
-          padding: '4rem 1.5rem',
-          textAlign: 'center',
-          borderBottom: '1px solid var(--footer-border, #38845C)',
-        }}
-      >
-        <div style={{ maxWidth: '780px', margin: '0 auto' }}>
-          <h2 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.35rem)', fontWeight: 800, margin: '0 0 0.85rem' }}>
-            Have Photos from a Recent Cleanliness Drive?
-          </h2>
-          <p style={{ fontSize: '1rem', color: '#f0fdf4', lineHeight: 1.7, margin: '0 0 1.75rem', opacity: 0.96 }}>
-            Share your volunteer action photos with our media team to be featured in the official Godavari conservation archive.
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <Link
-              to="/contact"
-              style={{
-                background: '#ffffff',
-                color: '#1e6e14',
-                padding: '0.8rem 1.85rem',
-                borderRadius: '9999px',
-                fontWeight: 700,
-                fontSize: '0.95rem',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <span>Share Drive Photos</span>
-              <ArrowRight size={16} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <PreFooterCTA
+        badge="SHARE FIELD STORIES"
+        title="Have Photos from a Recent Cleanliness Drive?"
+        subtitle="Share your volunteer action photos with our media team to be featured in the official Godavari conservation archive."
+        primaryLabel="Share Drive Photos"
+        primaryTo="/contact"
+        secondaryLabel="Register Free as Volunteer"
+        secondaryTo="/register/volunteer"
+      />
     </div>
   );
 };

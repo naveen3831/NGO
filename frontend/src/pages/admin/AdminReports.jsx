@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import {
   BarChart3,
   TrendingUp,
@@ -41,8 +42,8 @@ const AdminReports = () => {
   const [memberships, setMemberships] = useState([]);
   const [events, setEvents] = useState([]);
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [webRes, memRes, evtRes] = await Promise.allSettled([
         api.get('/admin/website'),
@@ -72,11 +73,13 @@ const AdminReports = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
+
+  useRealtimeRefresh(['website', 'memberships', 'members', 'events'], () => fetchData(true));
 
   const totalFees = memberships.reduce((acc, cur) => acc + (cur.feePaid || 0), 0);
   const totalMembers = memberships.length;

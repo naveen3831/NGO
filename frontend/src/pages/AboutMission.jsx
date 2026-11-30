@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import PreFooterCTA from '../components/PreFooterCTA';
 import missionHeroShowcaseImg from '../assets/mission-hero-showcase.jpg';
 import missionImmediateActionImg from '../assets/mission-immediate-action.jpg';
 import missionFutureVisionImg from '../assets/mission-future-vision.jpg';
@@ -764,81 +765,16 @@ const AboutMission = () => {
       </section>
 
       {/* 6. CALL TO ACTION BANNER */}
-      <section style={{ padding: '4.5rem 1.5rem', background: 'var(--footer-secondary, #006B3C)', color: 'var(--footer-heading, #FFFFFF)', borderBottom: '1px solid var(--footer-border, #38845C)' }}>
-        <div style={{ maxWidth: '860px', margin: '0 auto', textAlign: 'center' }}>
-          
-          <span style={{
-            display: 'inline-block',
-            background: 'rgba(255, 255, 255, 0.12)',
-            border: '1px solid rgba(255, 255, 255, 0.25)',
-            color: '#86efac',
-            fontSize: '0.76rem',
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            padding: '0.35rem 1rem',
-            borderRadius: '999px',
-            marginBottom: '1rem',
-            textTransform: 'uppercase'
-          }}>
-            COLLABORATE FOR CONSERVATION
-          </span>
-
-          <h2 style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.5rem)', fontWeight: 800, margin: '0 0 0.85rem', color: '#ffffff', letterSpacing: '-0.02em' }}>
-            Aligned With Our Mission?
-          </h2>
-
-          <p style={{ fontSize: '1.05rem', color: '#d1fae5', lineHeight: 1.7, maxWidth: '640px', margin: '0 auto 1.25rem' }}>
-            Explore our daily objectives or join our community of dedicated stewards along the sacred Godavari.
-          </p>
-
-          <p style={{ fontSize: '1.15rem', fontWeight: 700, color: '#86efac', margin: '0 auto 2.25rem' }}>
-            Together for a Cleaner River. Together for a Better Tomorrow.
-          </p>
-
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <Link
-              to="/about/objectives"
-              className="btn btn-primary btn-lg"
-              style={{
-                backgroundColor: '#ffffff',
-                color: '#064e3b',
-                fontWeight: 700,
-                border: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.85rem 1.85rem',
-                borderRadius: '8px',
-                boxShadow: '0 4px 14px rgba(0,0,0,0.15)',
-                textDecoration: 'none'
-              }}
-            >
-              <span>View Our Objectives</span>
-              <ArrowRight size={18} />
-            </Link>
-
-            <Link
-              to="/register"
-              className="btn btn-outline btn-lg"
-              style={{
-                backgroundColor: 'transparent',
-                borderColor: 'rgba(255,255,255,0.4)',
-                color: '#ffffff',
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.85rem 1.85rem',
-                borderRadius: '8px',
-                textDecoration: 'none'
-              }}
-            >
-              <span>Join As Volunteer</span>
-            </Link>
-          </div>
-
-        </div>
-      </section>
+      <PreFooterCTA
+        badge="COLLABORATE FOR CONSERVATION"
+        title="Aligned With Our Mission?"
+        subtitle="Explore our daily objectives or join our community of dedicated stewards along the sacred Godavari."
+        tagline="Together for a Cleaner River. Together for a Better Tomorrow."
+        primaryLabel="View Our Objectives"
+        primaryTo="/about/objectives"
+        secondaryLabel="Join As Volunteer"
+        secondaryTo="/register/volunteer"
+      />
 
     </div>
   );

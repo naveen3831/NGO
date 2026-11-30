@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import API from '../services/api';
+import { useRealtimeRefresh } from '../context/SocketContext';
 
 const Logo = ({ variant = 'dark', showText = true, size = 42, className = '' }) => {
   const isLight = variant === 'light'; // Light text for dark backgrounds (like hero / left login)
@@ -7,18 +8,15 @@ const Logo = ({ variant = 'dark', showText = true, size = 42, className = '' }) 
   const subTextColor = isLight ? '#d1fae5' : '#0f766e';
   const [customLogo, setCustomLogo] = useState('');
 
+  const fetchRemoteLogo = useCallback(() => {
+    API.get('/public/content')
+      .then((res) => {
+        setCustomLogo(res.data?.logoUrl || '');
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
-    let active = true;
-
-    const fetchRemoteLogo = () => {
-      API.get('/public/content')
-        .then((res) => {
-          if (!active) return;
-          setCustomLogo(res.data?.logoUrl || '');
-        })
-        .catch(() => {});
-    };
-
     const syncLogo = (event) => {
       if (event?.detail?.logoUrl !== undefined) {
         setCustomLogo(event.detail.logoUrl || '');
@@ -31,10 +29,11 @@ const Logo = ({ variant = 'dark', showText = true, size = 42, className = '' }) 
     fetchRemoteLogo();
 
     return () => {
-      active = false;
       window.removeEventListener('ngo-logo-updated', syncLogo);
     };
-  }, []);
+  }, [fetchRemoteLogo]);
+
+  useRealtimeRefresh('website', fetchRemoteLogo);
 
   return (
     <div className={`ngo-logo-lockup ${className}`}>

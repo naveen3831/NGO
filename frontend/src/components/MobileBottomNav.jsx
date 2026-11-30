@@ -1,206 +1,101 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Home,
-  Sprout,
-  Calendar,
-  Bell,
-  MoreHorizontal,
-  X,
-  Compass,
-  BookOpen,
-  Image as ImageIcon,
   Megaphone,
-  CreditCard,
-  Clock,
-  ArrowRight,
+  Compass,
+  Phone,
+  MoreHorizontal,
 } from 'lucide-react';
 
-const getMobileNavSections = (isMember, isAdmin) => [
+const mobileNavSections = [
   {
     id: 'home',
     label: 'Home',
     path: '/',
     icon: Home,
-    hasSubmenu: false,
   },
   {
-    id: 'events',
-    label: 'Events',
-    path: '/initiatives?tab=events',
-    icon: Calendar,
-    hasSubmenu: false,
-  },
-  {
-    id: 'updates',
-    label: 'Updates',
+    id: 'announcements',
+    label: 'Announcements',
     path: '/announcements',
-    icon: Bell,
-    hasSubmenu: false,
+    icon: Megaphone,
+  },
+  {
+    id: 'initiatives',
+    label: 'Initiatives',
+    path: '/initiatives',
+    icon: Compass,
+  },
+  {
+    id: 'contact',
+    label: 'Contact',
+    path: '/contact',
+    icon: Phone,
   },
   {
     id: 'more',
     label: 'More',
     path: '/more',
     icon: MoreHorizontal,
-    hasSubmenu: false,
   },
 ];
 
 const MobileBottomNav = () => {
-  const { user, isAdmin, isMember } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
-  const [activePopup, setActivePopup] = useState(null);
-
-  const mobileNavSections = getMobileNavSections(Boolean(user && isMember), Boolean(user && isAdmin));
-
-  // Close popup whenever route changes
-  useEffect(() => {
-    setActivePopup(null);
-  }, [location.pathname, location.search]);
 
   const isSectionActive = (section) => {
     if (section.id === 'home') {
       return location.pathname === '/';
     }
-    if (section.id === 'events') {
-      return (
-        (location.pathname === '/initiatives' && location.search.includes('tab=events')) ||
-        location.pathname.startsWith('/events')
-      );
+    if (section.id === 'announcements') {
+      return location.pathname.startsWith('/announcements');
     }
     if (section.id === 'initiatives') {
       return (
-        (location.pathname.startsWith('/initiatives') && !location.search.includes('tab=events')) ||
+        location.pathname.startsWith('/initiatives') ||
         location.pathname.startsWith('/activities') ||
-        location.pathname.startsWith('/awareness') ||
-        location.pathname.startsWith('/gallery')
+        location.pathname.startsWith('/events') ||
+        location.pathname.startsWith('/gallery') ||
+        location.pathname.startsWith('/awareness')
       );
     }
-    if (section.id === 'updates') {
-      return location.pathname.startsWith('/announcements');
+    if (section.id === 'contact') {
+      return location.pathname.startsWith('/contact');
     }
     if (section.id === 'more') {
-      return location.pathname === '/more';
+      return (
+        location.pathname === '/more' ||
+        location.pathname.startsWith('/about') ||
+        location.pathname.startsWith('/register')
+      );
     }
     return location.pathname.startsWith(section.path);
   };
 
-  const handleItemClick = (e, section) => {
-    if (!section.hasSubmenu) {
-      setActivePopup(null);
-      return; // Let normal Link navigation happen
-    }
-
-    // If section has sub-menu, toggle the popup sheet
-    e.preventDefault();
-    if (activePopup === section.id) {
-      setActivePopup(null);
-    } else {
-      setActivePopup(section.id);
-    }
-  };
-
-  const currentPopupSection = mobileNavSections.find(s => s.id === activePopup);
-
   return (
-    <>
-      {/* 1. Backdrop Overlay when a popup sub-menu is open */}
-      {activePopup && (
-        <div
-          className="mobile-dock-backdrop"
-          onClick={() => setActivePopup(null)}
-          aria-hidden="true"
-        />
-      )}
+    <nav className="mobile-app-bottom-dock" aria-label="Mobile Bottom Navigation">
+      <div className="mobile-dock-inner">
+        {mobileNavSections.map((sec) => {
+          const IconComponent = sec.icon;
+          const active = isSectionActive(sec);
 
-      {/* 2. Floating Popover Sub-Menu Sheet */}
-      {currentPopupSection && (
-        <div className="mobile-dock-popover" role="dialog" aria-modal="true">
-          <div className="mobile-dock-popover-header">
-            <div className="mobile-dock-popover-title-wrap">
-              <span className="mobile-dock-popover-badge">SECTION PORTAL</span>
-              <h3 className="mobile-dock-popover-title">{currentPopupSection.fullTitle}</h3>
-            </div>
-            <button
-              onClick={() => setActivePopup(null)}
-              className="mobile-dock-popover-close"
-              aria-label="Close menu"
+          return (
+            <Link
+              key={sec.id}
+              to={sec.path}
+              className={`mobile-dock-item ${active ? 'active' : ''}`}
+              aria-current={active ? 'page' : undefined}
             >
-              <X size={16} />
-            </button>
-          </div>
-
-          {/* Primary Main Section Link */}
-          <Link
-            to={currentPopupSection.path}
-            className="mobile-dock-popover-mainlink"
-            onClick={() => setActivePopup(null)}
-          >
-            <span>Explore All {currentPopupSection.fullTitle}</span>
-            <ArrowRight size={15} />
-          </Link>
-
-          {/* Subpages Grid / List */}
-          <div className="mobile-dock-popover-list">
-            {currentPopupSection.children.map((child) => {
-              const ChildIcon = child.icon;
-              const isChildActive = location.pathname === child.path;
-
-              return (
-                <Link
-                  key={child.path}
-                  to={child.path}
-                  className={`mobile-dock-popover-item ${isChildActive ? 'active' : ''}`}
-                  onClick={() => setActivePopup(null)}
-                >
-                  <div className="mobile-dock-popover-item-icon">
-                    <ChildIcon size={18} />
-                  </div>
-                  <div className="mobile-dock-popover-item-text">
-                    <div className="mobile-dock-popover-item-title">{child.label}</div>
-                    <div className="mobile-dock-popover-item-desc">{child.desc}</div>
-                  </div>
-                  {isChildActive && <span className="mobile-dock-active-indicator" />}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 3. Bottom Dock Navigation Bar - ALL 6 SECTIONS */}
-      <nav className="mobile-app-bottom-dock" aria-label="Mobile Bottom Navigation">
-        <div className="mobile-dock-inner">
-          {mobileNavSections.map((sec) => {
-            const IconComponent = sec.icon;
-            const active = isSectionActive(sec);
-            const isPopupOpen = activePopup === sec.id;
-
-            return (
-              <Link
-                key={sec.id}
-                to={sec.path}
-                onClick={(e) => handleItemClick(e, sec)}
-                className={`mobile-dock-item ${active ? 'active' : ''} ${isPopupOpen ? 'popover-open' : ''}`}
-                aria-haspopup={sec.hasSubmenu ? 'true' : 'false'}
-                aria-expanded={isPopupOpen}
-              >
-                <div className="mobile-dock-icon-wrap">
-                  <IconComponent size={19} strokeWidth={active ? 2.5 : 1.9} />
-                  {sec.hasSubmenu && (
-                    <span className={`mobile-dock-chevron-dot ${active ? 'active-dot' : ''}`} />
-                  )}
-                </div>
-                <span className="mobile-dock-label">{sec.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-    </>
+              <div className="mobile-dock-icon-wrap">
+                <IconComponent size={19} strokeWidth={active ? 2.4 : 1.9} />
+              </div>
+              <span className="mobile-dock-label">{sec.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 };
 

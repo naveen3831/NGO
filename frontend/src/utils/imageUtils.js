@@ -45,7 +45,7 @@ export const compressPortraitImage = (file, size = 360, quality = 0.85) =>
  * Resize and compress a general image File (logo, gallery photo, announcement banner)
  * while preserving PNG transparency or JPEG quality before uploading to Cloudinary.
  */
-export const compressImageForUpload = (file, maxDimension = 1600, quality = 0.86) =>
+export const compressImageForUpload = (file, maxDimension = 2048, quality = 0.92) =>
   new Promise((resolve, reject) => {
     if (!file) return reject(new Error('No file selected'));
     if (!file.type.startsWith('image/')) {
@@ -108,4 +108,23 @@ export const uploadImageToCloud = async (
 
   const { data } = await API.post(endpoint, { image: imageData, folder });
   return data;
+};
+
+/**
+ * Enrich a Cloudinary delivery URL with high-DPI automatic format/quality and
+ * gentle crispness sharpening so hero banners and cards stay razor-sharp.
+ */
+export const enhanceCloudinaryUrl = (url, maxWidth = 1920) => {
+  if (!url || typeof url !== 'string') return url;
+  const marker = '/image/upload/';
+  if (!url.includes('res.cloudinary.com') || !url.includes(marker)) {
+    return url;
+  }
+  const [prefix, rest] = url.split(marker);
+  // Skip if transformations are already embedded before the version/folder segment
+  if (/^(f_|q_|w_|c_|e_|dpr_)/.test(rest)) {
+    return url;
+  }
+  const transform = `f_auto,q_auto:best,e_sharpen:45,w_${maxWidth},c_limit`;
+  return `${prefix}${marker}${transform}/${rest}`;
 };

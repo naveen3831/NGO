@@ -1,7 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import API from '../../services/api';
-import { uploadImageToCloud } from '../../utils/imageUtils';
-import { Image as ImageIcon, Plus, Trash2, MapPin, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { useRealtimeRefresh } from '../../context/SocketContext';
+import { uploadImageToCloud, enhanceCloudinaryUrl } from '../../utils/imageUtils';
+import {
+  Image as ImageIcon,
+  Plus,
+  Trash2,
+  MapPin,
+  AlertTriangle,
+  ArrowLeft,
+  Pencil,
+  Eye,
+  Search,
+  Calendar,
+  X,
+  Save,
+} from 'lucide-react';
+
+const GALLERY_CATEGORIES = ['River Cleaning', 'Plantation', 'Awareness', 'Events'];
+
+const EMPTY_FORM = {
+  title: '',
+  category: 'River Cleaning',
+  location: 'Godavari Riverfront, Rajahmundry',
+  dateLabel: '',
+  caption: '',
+  imageUrl: '',
+};
 
 const AdminGallery = () => {
   const [items, setItems] = useState([]);
@@ -9,58 +34,119 @@ const AdminGallery = () => {
   const [submitting, setSubmitting] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [form, setForm] = useState({
-    title: '',
-    category: 'River Cleaning',
-    location: 'Godavari Riverfront, Rajahmundry',
-    imageUrl: '',
-  });
 
-  const loadGallery = async () => {
+  // Read filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+
+  // Create form state
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+
+  // View / Edit / Delete modal states
+  const [viewTarget, setViewTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
+  const [editForm, setEditForm] = useState(EMPTY_FORM);
+  const [uploadingEditImage, setUploadingEditImage] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const loadGallery = useCallback(async () => {
     try {
       const res = await API.get('/admin/gallery');
       setItems(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error('Failed to load gallery:', err);
+      setFeedback({ type: 'error', text: 'Failed to load gallery photos.' });
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadGallery();
-  }, []);
+  }, [loadGallery]);
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+  useRealtimeRefresh('gallery', loadGallery);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      const matchesCat = categoryFilter === 'All' || item.category === categoryFilter;
+      if (!matchesCat) return false;
+      if (!q) return true;
+      const hay = `${item.title || ''} ${item.location || ''} ${item.category || ''} ${item.caption || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [items, categoryFilter, searchQuery]);
+
+  const handleUploadImage = async (file, targetSetter, loadingSetter) => {
     if (!file) return;
-    setUploadingImage(true);
+    loadingSetter(true);
     setFeedback({ type: '', text: '' });
     try {
       const uploaded = await uploadImageToCloud(file, 'gallery', '/admin/upload');
-      setForm((prev) => ({ ...prev, imageUrl: uploaded.url }));
-      setFeedback({ type: 'success', text: 'Photo uploaded to Cloudinary! Click Publish Photo to save to MongoDB.' });
+      targetSetter((prev) => ({ ...prev, imageUrl: uploaded.url }));
+      setFeedback({ type: 'success', text: 'Photo uploaded to Cloudinary! Save changes to persist to MongoDB.' });
     } catch (err) {
-      setFeedback({ type: 'error', text: err.response?.data?.message || err.message || 'Failed to upload image to Cloudinary.' });
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || err.message || 'Failed to upload image to Cloudinary.',
+      });
     } finally {
-      setUploadingImage(false);
+      loadingSetter(false);
     }
   };
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (!form.title || !form.imageUrl) return;
+    if (!form.title.trim() || !form.imageUrl.trim()) {
+      setFeedback({ type: 'error', text: 'Please provide both a photo title and image.' });
+      return;
+    }
     setSubmitting(true);
     setFeedback({ type: '', text: '' });
     try {
       await API.post('/admin/gallery', form);
-      setForm({ title: '', category: 'River Cleaning', location: 'Godavari Riverfront, Rajahmundry', imageUrl: '' });
+      setForm(EMPTY_FORM);
+      setShowCreateForm(false);
       setFeedback({ type: 'success', text: 'Gallery photo published successfully!' });
       await loadGallery();
     } catch (err) {
-      setFeedback({ type: 'error', text: err.response?.data?.message || 'Failed to upload photo.' });
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Failed to publish photo.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openEditModal = (item) => {
+    setEditTarget(item);
+    setEditForm({
+      title: item.title || '',
+      category: item.category || 'River Cleaning',
+      location: item.location || '',
+      dateLabel: item.dateLabel || '',
+      caption: item.caption || '',
+      imageUrl: item.imageUrl || '',
+    });
+    setViewTarget(null);
+  };
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    if (!editForm.title.trim() || !editForm.imageUrl.trim()) {
+      setFeedback({ type: 'error', text: 'Photo title and image are required.' });
+      return;
+    }
+    setSubmitting(true);
+    setFeedback({ type: '', text: '' });
+    try {
+      const { data: updated } = await API.put(`/admin/gallery/${editTarget._id}`, editForm);
+      setItems((prev) => prev.map((it) => (it._id === editTarget._id ? updated : it)));
+      setEditTarget(null);
+      setFeedback({ type: 'success', text: `Gallery photo "${updated.title}" updated successfully!` });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Failed to update photo.' });
     } finally {
       setSubmitting(false);
     }
@@ -75,6 +161,7 @@ const AdminGallery = () => {
       setItems((prev) => prev.filter((item) => item._id !== deleteTarget._id));
       setFeedback({ type: 'success', text: `Photo "${deleteTarget.title}" removed from gallery.` });
       setDeleteTarget(null);
+      if (viewTarget?._id === deleteTarget._id) setViewTarget(null);
     } catch {
       setFeedback({ type: 'error', text: 'Failed to delete photo.' });
       setDeleteTarget(null);
@@ -99,13 +186,22 @@ const AdminGallery = () => {
           <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>Gallery &bull; Confirm Removal</span>
         </div>
 
-        <div className="clean-content-box" style={{ border: '1px solid #fecaca' }}>
+        <div className="clean-content-box" style={{ border: '1px solid #fecaca', maxWidth: '580px' }}>
           <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#dc2626', marginTop: 0 }}>
             <AlertTriangle size={20} /> Remove Gallery Photo
           </h3>
-          <p style={{ color: '#334155', fontSize: '0.92rem', margin: '0.75rem 0 1.25rem' }}>
-            Are you sure you want to delete <strong>{deleteTarget.title}</strong> from the NGO gallery?
-          </p>
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', margin: '0.85rem 0 1.25rem', flexWrap: 'wrap' }}>
+            {deleteTarget.imageUrl && (
+              <img
+                src={enhanceCloudinaryUrl(deleteTarget.imageUrl, 360)}
+                alt={deleteTarget.title}
+                style={{ width: '110px', height: '74px', objectFit: 'cover', borderRadius: '10px', border: '1px solid #e2e8f0' }}
+              />
+            )}
+            <p style={{ color: '#334155', fontSize: '0.92rem', margin: 0, flex: 1 }}>
+              Are you sure you want to permanently delete <strong>{deleteTarget.title}</strong> from MongoDB and Cloudinary?
+            </p>
+          </div>
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
             <button type="button" onClick={() => setDeleteTarget(null)} className="ref-modal-btn-cancel" disabled={submitting}>
               Cancel
@@ -128,84 +224,481 @@ const AdminGallery = () => {
         </div>
       )}
 
-      <div className="clean-content-box" style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#064e3b', marginBottom: '1rem' }}>
-          <Plus size={20} /> Add Gallery Photo
-        </h2>
-        <form onSubmit={handleCreate} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-          <input
-            type="text"
-            required
-            placeholder="Photo Title"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-          />
-          <select
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-            style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+      {/* Top Toolbar Card: Search, Category Filters, + Add Button */}
+      <div className="clean-content-box" style={{ marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: showCreateForm ? '1.25rem' : '0' }}>
+          <div>
+            <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#064e3b', margin: '0 0 0.2rem' }}>
+              <ImageIcon size={20} /> Gallery Management ({items.length})
+            </h2>
+            <p style={{ margin: 0, fontSize: '0.84rem', color: '#64748b' }}>
+              Create, preview, edit, and remove NGO gallery photos stored on Cloudinary &amp; MongoDB.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCreateForm((prev) => !prev)}
+            className="btn btn-primary"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
-            <option value="River Cleaning">River Cleaning</option>
-            <option value="Plantation">Plantation</option>
-            <option value="Awareness">Awareness</option>
-            <option value="Events">Events</option>
-          </select>
-          <input
-            type="text"
-            placeholder="Location"
-            value={form.location}
-            onChange={(e) => setForm({ ...form, location: e.target.value })}
-            style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-          />
-          <input
-            type="url"
-            placeholder="Image URL (or upload file below)"
-            value={form.imageUrl.startsWith('data:') ? '' : form.imageUrl}
-            onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-            style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-          />
-          <input type="file" accept="image/*" disabled={uploadingImage} onChange={handleFileChange} style={{ padding: '0.45rem' }} />
-          <button type="submit" disabled={submitting || uploadingImage} className="btn btn-primary">
-            {uploadingImage ? 'Uploading Image...' : submitting ? 'Saving...' : 'Publish Photo'}
+            {showCreateForm ? <X size={16} /> : <Plus size={16} />}
+            <span>{showCreateForm ? 'Close Form' : 'Add Gallery Photo'}</span>
           </button>
-        </form>
+        </div>
+
+        {/* Create Photo Form */}
+        {showCreateForm && (
+          <form
+            onSubmit={handleCreate}
+            style={{
+              borderTop: '1px solid #e2e8f0',
+              paddingTop: '1.25rem',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '0.9rem',
+            }}
+          >
+            <input
+              type="text"
+              required
+              placeholder="Photo Title *"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+            />
+            <select
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+            >
+              {GALLERY_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              placeholder="Location"
+              value={form.location}
+              onChange={(e) => setForm({ ...form, location: e.target.value })}
+              style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+            />
+            <input
+              type="text"
+              placeholder="Date Label (e.g. November 2026)"
+              value={form.dateLabel}
+              onChange={(e) => setForm({ ...form, dateLabel: e.target.value })}
+              style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+            />
+            <input
+              type="url"
+              placeholder="Image URL (or upload file below)"
+              value={form.imageUrl.startsWith('data:') ? '' : form.imageUrl}
+              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+              style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+            />
+            <input
+              type="file"
+              accept="image/*"
+              disabled={uploadingImage}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                handleUploadImage(file, setForm, setUploadingImage);
+              }}
+              style={{ padding: '0.45rem' }}
+            />
+            <input
+              type="text"
+              placeholder="Short caption (optional)"
+              value={form.caption}
+              onChange={(e) => setForm({ ...form, caption: e.target.value })}
+              style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', gridColumn: '1 / -1' }}
+            />
+            {form.imageUrl && (
+              <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <img
+                  src={enhanceCloudinaryUrl(form.imageUrl, 360)}
+                  alt="Upload preview"
+                  style={{ width: '96px', height: '64px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+                <span style={{ fontSize: '0.8rem', color: '#047857', fontWeight: 600 }}>Ready to publish</span>
+              </div>
+            )}
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '0.65rem' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCreateForm(false);
+                  setForm(EMPTY_FORM);
+                }}
+                className="ref-modal-btn-cancel"
+              >
+                Cancel
+              </button>
+              <button type="submit" disabled={submitting || uploadingImage} className="btn btn-primary">
+                {uploadingImage ? 'Uploading Image...' : submitting ? 'Saving...' : 'Publish Photo'}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
+      {/* Gallery Grid Card */}
       <div className="clean-content-box">
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#064e3b', marginBottom: '1rem' }}>
-          <ImageIcon size={18} /> Uploaded Gallery Photos ({items.length})
-        </h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem', marginBottom: '1.15rem' }}>
+          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+            {['All', ...GALLERY_CATEGORIES].map((cat) => {
+              const active = categoryFilter === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  style={{
+                    padding: '0.38rem 0.85rem',
+                    borderRadius: '9999px',
+                    border: active ? '1px solid #047857' : '1px solid #e2e8f0',
+                    background: active ? '#047857' : '#f8fafc',
+                    color: active ? '#ffffff' : '#334155',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ position: 'relative', minWidth: '220px', flex: '0 1 280px' }}>
+            <Search size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search title or location..."
+              style={{
+                width: '100%',
+                padding: '0.48rem 0.75rem 0.48rem 2.15rem',
+                borderRadius: '9999px',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.84rem',
+                boxSizing: 'border-box',
+              }}
+            />
+          </div>
+        </div>
+
         {loading ? (
           <p>Loading gallery...</p>
-        ) : items.length === 0 ? (
-          <p style={{ color: '#64748b' }}>No custom photos uploaded yet. Public gallery shows the default curated photos plus any photos you add here.</p>
+        ) : filteredItems.length === 0 ? (
+          <p style={{ color: '#64748b', margin: '1rem 0' }}>
+            {items.length === 0
+              ? 'No gallery photos stored yet. Click "Add Gallery Photo" to publish one.'
+              : 'No photos match your current filter or search.'}
+          </p>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '1rem' }}>
-            {items.map((item) => (
-              <div key={item._id} style={{ border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden', background: '#fff' }}>
-                <img src={item.imageUrl} alt={item.title} style={{ width: '100%', height: '150px', objectFit: 'cover' }} />
-                <div style={{ padding: '0.85rem' }}>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#006B3C', background: '#E8F5E9', padding: '2px 8px', borderRadius: '999px' }}>
-                    {item.category}
-                  </span>
-                  <h4 style={{ margin: '0.5rem 0 0.25rem', fontSize: '0.95rem' }}>{item.title}</h4>
-                  <p style={{ margin: '0 0 0.75rem', fontSize: '0.8rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <MapPin size={12} /> {item.location}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(245px, 1fr))', gap: '1rem' }}>
+            {filteredItems.map((item) => (
+              <div
+                key={item._id}
+                style={{
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '14px',
+                  overflow: 'hidden',
+                  background: '#ffffff',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
+                <div style={{ position: 'relative', height: '160px', background: '#f1f5f9' }}>
+                  <img
+                    src={enhanceCloudinaryUrl(item.imageUrl, 700)}
+                    alt={item.title}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    loading="lazy"
+                  />
+                </div>
+                <div style={{ padding: '0.9rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#006B3C', background: '#E8F5E9', padding: '2px 8px', borderRadius: '999px' }}>
+                      {item.category}
+                    </span>
+                    {item.dateLabel && (
+                      <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{item.dateLabel}</span>
+                    )}
+                  </div>
+                  <h4 style={{ margin: '0.5rem 0 0.25rem', fontSize: '0.95rem', color: '#0f172a' }}>{item.title}</h4>
+                  <p style={{ margin: '0 0 0.85rem', fontSize: '0.8rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <MapPin size={12} style={{ flexShrink: 0 }} /> {item.location || 'Godavari Riverfront'}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(item)}
-                    style={{ background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: '6px', padding: '0.35rem 0.7rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem' }}
-                  >
-                    <Trash2 size={13} /> Delete
-                  </button>
+
+                  <div style={{ marginTop: 'auto', display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => setViewTarget(item)}
+                      style={{
+                        flex: 1,
+                        background: '#f1f5f9',
+                        color: '#334155',
+                        border: 'none',
+                        borderRadius: '7px',
+                        padding: '0.4rem 0.55rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '4px',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                      }}
+                    >
+                      <Eye size={13} /> View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(item)}
+                      style={{
+                        flex: 1,
+                        background: '#ecfdf5',
+                        color: '#047857',
+                        border: 'none',
+                        borderRadius: '7px',
+                        padding: '0.4rem 0.55rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '4px',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                      }}
+                    >
+                      <Pencil size={13} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(item)}
+                      style={{
+                        background: '#fee2e2',
+                        color: '#dc2626',
+                        border: 'none',
+                        borderRadius: '7px',
+                        padding: '0.4rem 0.55rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '4px',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                      }}
+                    >
+                      <Trash2 size={13} /> Delete
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* View Modal */}
+      {viewTarget && (
+        <div
+          onClick={() => setViewTarget(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.72)',
+            zIndex: 1200,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.25rem',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff',
+              borderRadius: '18px',
+              maxWidth: '680px',
+              width: '100%',
+              overflow: 'hidden',
+              boxShadow: '0 24px 50px rgba(0, 0, 0, 0.28)',
+            }}
+          >
+            <img
+              src={enhanceCloudinaryUrl(viewTarget.imageUrl, 1200)}
+              alt={viewTarget.title}
+              style={{ width: '100%', maxHeight: '380px', objectFit: 'cover', display: 'block' }}
+            />
+            <div style={{ padding: '1.25rem 1.4rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+                <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#047857', background: '#ecfdf5', padding: '3px 10px', borderRadius: '999px' }}>
+                  {viewTarget.category}
+                </span>
+                {viewTarget.dateLabel && (
+                  <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <Calendar size={13} /> {viewTarget.dateLabel}
+                  </span>
+                )}
+              </div>
+              <h3 style={{ margin: '0.25rem 0 0.45rem', color: '#0f172a' }}>{viewTarget.title}</h3>
+              <p style={{ margin: '0 0 0.65rem', fontSize: '0.86rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <MapPin size={14} /> {viewTarget.location || 'Godavari Riverfront'}
+              </p>
+              {viewTarget.caption && (
+                <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: '#334155', lineHeight: 1.5 }}>{viewTarget.caption}</p>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', paddingTop: '0.5rem', borderTop: '1px solid #f1f5f9' }}>
+                <button type="button" onClick={() => setViewTarget(null)} className="ref-modal-btn-cancel">Close</button>
+                <button type="button" onClick={() => openEditModal(viewTarget)} className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <Pencil size={14} /> Edit Photo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      {editTarget && (
+        <div
+          onClick={() => setEditTarget(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.72)',
+            zIndex: 1200,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.25rem',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff',
+              borderRadius: '18px',
+              maxWidth: '600px',
+              width: '100%',
+              padding: '1.4rem',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              boxShadow: '0 24px 50px rgba(0, 0, 0, 0.28)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h3 style={{ margin: 0, color: '#064e3b', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Pencil size={18} /> Edit Gallery Photo
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                style={{ border: 'none', background: '#f1f5f9', borderRadius: '50%', width: '30px', height: '30px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdate} style={{ display: 'grid', gap: '0.85rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.3rem' }}>Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.title}
+                  onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                  style={{ width: '100%', padding: '0.6rem', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.3rem' }}>Category</label>
+                  <select
+                    value={editForm.category}
+                    onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                  >
+                    {GALLERY_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.3rem' }}>Date Label</label>
+                  <input
+                    type="text"
+                    value={editForm.dateLabel}
+                    onChange={(e) => setEditForm({ ...editForm, dateLabel: e.target.value })}
+                    placeholder="e.g. October 2026"
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.3rem' }}>Location</label>
+                <input
+                  type="text"
+                  value={editForm.location}
+                  onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
+                  style={{ width: '100%', padding: '0.6rem', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.3rem' }}>Caption</label>
+                <textarea
+                  rows={2}
+                  value={editForm.caption}
+                  onChange={(e) => setEditForm({ ...editForm, caption: e.target.value })}
+                  style={{ width: '100%', padding: '0.6rem', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.3rem' }}>Replace Photo (optional)</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+                  {editForm.imageUrl && (
+                    <img
+                      src={enhanceCloudinaryUrl(editForm.imageUrl, 360)}
+                      alt="Preview"
+                      style={{ width: '96px', height: '64px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                    />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingEditImage}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handleUploadImage(file, setEditForm, setUploadingEditImage);
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', paddingTop: '0.5rem', borderTop: '1px solid #f1f5f9' }}>
+                <button type="button" onClick={() => setEditTarget(null)} className="ref-modal-btn-cancel" disabled={submitting}>
+                  Cancel
+                </button>
+                <button type="submit" disabled={submitting || uploadingEditImage} className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <Save size={15} />
+                  <span>{uploadingEditImage ? 'Uploading...' : submitting ? 'Saving...' : 'Save Changes'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -36,7 +36,8 @@ import UserAvatar from './UserAvatar';
 import { hasCustomPortrait } from './OfficialIdCard';
 
 const Navbar = () => {
-  const { user, isAdmin, isMember, logout } = useAuth();
+  const { user, isAdmin, isVolunteer, isMember, logout } = useAuth();
+  const memberPortalBase = isVolunteer ? '/volunteer' : '/member';
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -284,7 +285,7 @@ const Navbar = () => {
                 </div>
 
                 <Link
-                  to="/member/profile"
+                  to={`${memberPortalBase}/profile`}
                   className="eco-dropdown-item"
                   onClick={() => setActiveDropdown(null)}
                 >
@@ -293,7 +294,7 @@ const Navbar = () => {
                 </Link>
 
                 <Link
-                  to="/member/card"
+                  to={`${memberPortalBase}/card`}
                   className="eco-dropdown-item"
                   onClick={() => setActiveDropdown(null)}
                 >
@@ -302,7 +303,7 @@ const Navbar = () => {
                 </Link>
 
                 <Link
-                  to="/member/announcements"
+                  to={`${memberPortalBase}/announcements`}
                   className="eco-dropdown-item"
                   onClick={() => setActiveDropdown(null)}
                 >
@@ -311,7 +312,7 @@ const Navbar = () => {
                 </Link>
 
                 <Link
-                  to="/member/meetings"
+                  to={`${memberPortalBase}/meetings`}
                   className="eco-dropdown-item"
                   onClick={() => setActiveDropdown(null)}
                 >
@@ -320,7 +321,7 @@ const Navbar = () => {
                 </Link>
 
                 <Link
-                  to="/member/profile#password"
+                  to={`${memberPortalBase}/profile#password`}
                   className="eco-dropdown-item"
                   onClick={() => setActiveDropdown(null)}
                 >
@@ -343,7 +344,7 @@ const Navbar = () => {
               </div>
               </div>
               <Link
-                to="/member/announcements"
+                to={`${memberPortalBase}/announcements`}
                 aria-label="Notifications"
                 title="Notifications"
                 className="eco-mobile-notif-btn"

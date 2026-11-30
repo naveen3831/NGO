@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import Membership from '../models/Membership.js';
 import AuditLog from '../models/AuditLog.js';
+import { emitRealtimeUpdate } from '../utils/socket.js';
 
 // Standard 4 Roles
 export const ROLES = {
@@ -282,6 +283,8 @@ export const assignUserAccess = async (req, res, next) => {
       console.warn('Audit logging warning:', auditErr.message);
     }
 
+    emitRealtimeUpdate('members', 'updated', targetUser._id);
+    emitRealtimeUpdate('users', 'updated', targetUser._id);
     res.json({
       success: true,
       message: `Access successfully updated: ${targetUser.name} is now assigned as "${targetRole}".`,
@@ -376,6 +379,8 @@ export const updateUserStatus = async (req, res, next) => {
       console.warn('Audit log write error:', auditErr.message);
     }
 
+    emitRealtimeUpdate('members', 'updated', targetUser._id);
+    emitRealtimeUpdate('users', 'updated', targetUser._id);
     res.json({
       success: true,
       message: `Account status for ${targetUser.name} changed to ${targetUser.accountStatus}.`,

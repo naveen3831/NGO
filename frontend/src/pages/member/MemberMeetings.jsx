@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import API from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import {
   Users,
   Clock,
@@ -18,20 +19,22 @@ const MemberMeetings = () => {
   const [search, setSearch] = useState('');
   const [modeFilter, setModeFilter] = useState('All');
 
-  useEffect(() => {
-    const fetchMeetings = async () => {
-      try {
-        const { data } = await API.get('/member/meetings');
-        setMeetings(Array.isArray(data) ? data : []);
-      } catch (err) {
-        console.error('Error fetching member meetings:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchMeetings();
+  const fetchMeetings = useCallback(async () => {
+    try {
+      const { data } = await API.get('/member/meetings');
+      setMeetings(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error('Error fetching member meetings:', err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchMeetings();
+  }, [fetchMeetings]);
+
+  useRealtimeRefresh('meetings', fetchMeetings);
 
   const filtered = meetings.filter((m) => {
     const q = search.trim().toLowerCase();

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import {
   Users,
   Search,
@@ -70,9 +71,9 @@ const AdminMemberships = () => {
     validTo: '2027-03-31',
   });
 
-  const fetchMemberships = async () => {
+  const fetchMemberships = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.get('/admin/memberships');
       setMemberships(Array.isArray(res.data) ? res.data : Array.isArray(res.data?.memberships) ? res.data.memberships : []);
     } catch (err) {
@@ -83,11 +84,13 @@ const AdminMemberships = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchMemberships();
-  }, []);
+  }, [fetchMemberships]);
+
+  useRealtimeRefresh(['memberships', 'members'], () => fetchMemberships(true));
 
   const getInitials = (name) => {
     if (!name) return 'M';

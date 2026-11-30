@@ -1,9 +1,15 @@
 import User from '../models/User.js';
 import Membership from '../models/Membership.js';
 import Notification from '../models/Notification.js';
-import { sendApprovalEmail, sendRejectionEmail } from '../utils/emailService.js';
+import Session from '../models/Session.js';
+import {
+  sendApprovalEmail,
+  sendRejectionEmail,
+  sendEnrollmentWelcomeEmail,
+} from '../utils/emailService.js';
 import { broadcastAdminEvent } from '../utils/realtimeHub.js';
 import { resolveCloudinaryImage } from '../utils/cloudinaryService.js';
+import { emitRealtimeUpdate } from '../utils/socket.js';
 
 // @desc    Get all members with search, filter, and pagination
 // @route   GET /api/v1/admin/members
@@ -12,7 +18,8 @@ export const getAllMembers = async (req, res, next) => {
   try {
     const { keyword, status, role, page = 1, limit = 500 } = req.query;
 
-    const query = {};
+    const allowedRoles = ['member', 'volunteer', 'general_volunteer', 'General Volunteer'];
+    const query = { role: { $in: allowedRoles } };
 
     if (keyword) {
       query.$or = [
@@ -23,7 +30,7 @@ export const getAllMembers = async (req, res, next) => {
       ];
     }
 
-    if (role) {
+    if (role && allowedRoles.includes(role)) {
       query.role = role;
     }
 
@@ -75,7 +82,7 @@ export const createMemberByAdmin = async (req, res, next) => {
       email,
       phone,
       role = 'member',
-      designation = 'General Member',
+      designation,
       membershipType = 'Annual Member',
       status = 'Active',
       validTo,
@@ -84,7 +91,7 @@ export const createMemberByAdmin = async (req, res, next) => {
       bloodGroup,
       avatar = '',
       address,
-      password = 'password123',
+      password,
     } = req.body;
 
     const existingUser = await User.findOne({
@@ -103,14 +110,33 @@ export const createMemberByAdmin = async (req, res, next) => {
         ? await resolveCloudinaryImage(avatar.trim(), 'avatars')
         : '';
 
+    const normalizedRole = role === 'volunteer' ? 'volunteer' : 'member';
+    const resolvedDesignation =
+      designation?.trim() ||
+      (normalizedRole === 'volunteer' ? 'Community Volunteer' : 'General Member');
+
+    const plainPassword =
+      typeof password === 'string' && password.trim().length >= 6
+        ? password.trim()
+        : `Gnpp@${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const normalizedAccountStatus =
+      status === 'Active' || status === 'Approved'
+        ? 'Active'
+        : status === 'Pending' || status === 'Pending Approval'
+        ? 'Pending'
+        : 'Inactive';
+
     const user = await User.create({
       memberId,
       name,
       email: email.toLowerCase(),
       phone,
-      password,
-      role,
-      designation,
+      password: plainPassword,
+      role: normalizedRole,
+      designation: resolvedDesignation,
+      accountStatus: normalizedAccountStatus,
+      isActive: normalizedAccountStatus === 'Active',
       bloodGroup: bloodGroup || 'O+',
       avatar: resolvedAvatar,
       address: address || { city: 'Rajahmundry', state: 'Andhra Pradesh' },
@@ -133,9 +159,32 @@ export const createMemberByAdmin = async (req, res, next) => {
       approvedBy: req.user._id,
     });
 
+    await Notification.create({
+      title: normalizedRole === 'volunteer' ? 'Welcome to Volunteer Portal' : 'Welcome to Member Portal',
+      message: `Your ${normalizedRole === 'volunteer' ? 'Volunteer' : 'Member'} account (${memberId}) has been enrolled as ${membership.membershipType}.`,
+      type: 'Membership Update',
+      targetAudience: 'Specific Member',
+      recipient: user._id,
+      sentBy: req.user._id,
+    });
+
+    const emailSent = await sendEnrollmentWelcomeEmail({
+      to: user.email,
+      name: user.name,
+      memberId: user.memberId,
+      password: plainPassword,
+      role: normalizedRole,
+      membershipType: membership.membershipType,
+      status: membership.status,
+      validTo: membership.validTo,
+    });
+
+    emitRealtimeUpdate('members', 'created', user._id);
+    emitRealtimeUpdate('memberships', 'created', membership._id);
     res.status(201).json({
       ...user.toObject(),
       membership,
+      emailSent,
     });
   } catch (error) {
     next(error);
@@ -193,7 +242,12 @@ export const updateMemberById = async (req, res, next) => {
     if (name) user.name = name;
     if (email) user.email = email.toLowerCase();
     if (phone) user.phone = phone;
-    if (role) user.role = role;
+    if (role) {
+      user.role =
+        role === 'volunteer' || membershipType === 'Volunteer Member'
+          ? 'volunteer'
+          : 'member';
+    }
     if (designation !== undefined) user.designation = designation;
     if (bloodGroup) user.bloodGroup = bloodGroup;
     if (avatar !== undefined) {
@@ -233,6 +287,8 @@ export const updateMemberById = async (req, res, next) => {
       await membership.save();
     }
 
+    emitRealtimeUpdate('members', 'updated', updatedUser._id);
+    emitRealtimeUpdate('memberships', 'updated', membership?._id);
     res.json({
       ...updatedUser.toObject(),
       membership,
@@ -327,6 +383,8 @@ export const updateMembershipStatus = async (req, res, next) => {
       });
     }
 
+    emitRealtimeUpdate('members', 'updated', req.params.id);
+    emitRealtimeUpdate('memberships', 'updated', updatedMembership._id);
     res.json(updatedMembership);
   } catch (error) {
     next(error);
@@ -349,7 +407,10 @@ export const deleteMemberById = async (req, res, next) => {
 
     await User.findByIdAndDelete(req.params.id);
     await Membership.findOneAndDelete({ user: req.params.id });
+    await Session.deleteMany({ user: req.params.id });
 
+    emitRealtimeUpdate('members', 'deleted', req.params.id);
+    emitRealtimeUpdate('memberships', 'deleted', req.params.id);
     res.json({ message: 'Member record successfully removed' });
   } catch (error) {
     next(error);
@@ -423,6 +484,8 @@ export const updateMembershipById = async (req, res, next) => {
 
     const updated = await membership.save();
     const populated = await Membership.findById(updated._id).populate('user', 'name email phone memberId');
+    emitRealtimeUpdate('memberships', 'updated', updated._id);
+    emitRealtimeUpdate('members', 'updated', updated.user);
     res.json(populated);
   } catch (error) {
     next(error);
@@ -439,6 +502,7 @@ export const deleteMembershipById = async (req, res, next) => {
       return res.status(404).json({ message: 'Membership record not found' });
     }
     await Membership.findByIdAndDelete(req.params.id);
+    emitRealtimeUpdate('memberships', 'deleted', req.params.id);
     res.json({ message: 'Membership record successfully removed' });
   } catch (error) {
     next(error);
@@ -477,6 +541,7 @@ export const updateMyProfile = async (req, res, next) => {
     }
 
     const updatedUser = await user.save();
+    emitRealtimeUpdate('members', 'updated', updatedUser._id);
     res.json(updatedUser);
   } catch (error) {
     next(error);
@@ -505,6 +570,8 @@ export const requestMembershipTier = async (req, res, next) => {
     membership.tierRequestDate = new Date();
     await membership.save();
 
+    emitRealtimeUpdate('memberships', 'updated', membership._id);
+    emitRealtimeUpdate('members', 'updated', req.user._id);
     res.json({
       message: `${requestedTier} request submitted for admin approval.`,
       membership,
@@ -550,6 +617,8 @@ export const reviewMembershipTierRequest = async (req, res, next) => {
     }
 
     const updatedMembership = await membership.save();
+    emitRealtimeUpdate('memberships', 'updated', updatedMembership._id);
+    emitRealtimeUpdate('members', 'updated', user._id);
     res.json({
       message: action === 'approve' ? `Access granted as ${updatedMembership.membershipType}` : 'Tier request declined',
       membership: updatedMembership,

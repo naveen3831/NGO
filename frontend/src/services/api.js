@@ -2,9 +2,10 @@ import axios from 'axios';
 
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api/v1',
+  withCredentials: true,
 });
 
-// Request interceptor to attach JWT token
+// Request interceptor to attach JWT token when present alongside HttpOnly cookies
 API.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
@@ -18,11 +19,17 @@ API.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response) {
-      if (error.response.status === 401) {
-        // If unauthorized and token was present, clear storage
-        if (localStorage.getItem('token')) {
+      const reqUrl = error.config?.url || '';
+      const isAuthAction =
+        reqUrl.includes('/auth/admin/login') ||
+        reqUrl.includes('/auth/member/login') ||
+        reqUrl.includes('/auth/register');
+
+      if (error.response.status === 401 && !isAuthAction) {
+        if (localStorage.getItem('token') || localStorage.getItem('userInfo')) {
           localStorage.removeItem('token');
           localStorage.removeItem('userInfo');
+          window.dispatchEvent(new CustomEvent('ngo:session-expired'));
         }
       } else if (
         error.response.status === 403 &&

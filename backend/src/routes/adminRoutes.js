@@ -38,6 +38,7 @@ import {
   getAdminInboxNotifications,
   markAdminNotificationRead,
   markAllAdminNotificationsRead,
+  deleteNotification,
 } from '../controllers/notificationController.js';
 import {
   getAuditLogs,
@@ -61,6 +62,7 @@ import {
   deleteContactMessage,
   getPublicGallery,
   createGalleryItem,
+  updateGalleryItem,
   deleteGalleryItem,
   getAllDonations,
   createDonation,
@@ -115,6 +117,7 @@ router.get('/notifications/admin-inbox', getAdminInboxNotifications);
 router.patch('/notifications/read-all', markAllAdminNotificationsRead);
 router.patch('/notifications/:id/read', markAdminNotificationRead);
 router.route('/notifications').get(getAllNotifications).post(sendNotification);
+router.delete('/notifications/:id', deleteNotification);
 
 // Live Audit Logs (Real-time admin actions)
 router.route('/audit-logs').get(getAuditLogs).post(createAuditLog);
@@ -131,7 +134,11 @@ router.delete('/contacts/:id', deleteContactMessage);
 
 // Gallery Management
 router.route('/gallery').get(getPublicGallery).post(createGalleryItem);
-router.delete('/gallery/:id', deleteGalleryItem);
+router
+  .route('/gallery/:id')
+  .put(updateGalleryItem)
+  .patch(updateGalleryItem)
+  .delete(deleteGalleryItem);
 
 // Donations Management
 router.route('/donations').get(getAllDonations).post(createDonation);

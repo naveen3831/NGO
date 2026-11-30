@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../services/api';
+import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
+import PreFooterCTA from '../components/PreFooterCTA';
 import eventsScheduleCleanImg from '../assets/events-schedule-clean.jpg';
 import eventsScheduleMeetImg from '../assets/events-schedule-meet.jpg';
 import eventsSchedulePlantImg from '../assets/events-schedule-plant.jpg';
@@ -81,46 +83,50 @@ const Events = () => {
   const [events, setEvents] = useState(curatedEvents);
   const [activeTab, setActiveTab] = useState('Upcoming');
 
-  useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        const { data } = await API.get('/public/events');
-        const list = Array.isArray(data) ? data : Array.isArray(data?.events) ? data.events : [];
-        if (list.length > 0) {
-          const enriched = list.map((e) => {
-            const d = new Date(e.date || Date.now());
-            const isMeeting = (e.eventType || '').toLowerCase().includes('meeting');
-            const isPast = e.status === 'Completed' || d < new Date();
-            return {
-              ...e,
-              bucket: isMeeting ? 'Meetings' : isPast ? 'Past Events' : 'Upcoming',
-              dayLabel: String(d.getDate()).padStart(2, '0'),
-              monthLabel: d.toLocaleDateString('en-US', { month: 'short' }),
-              bannerImage:
-                e.bannerImage ||
-                (isMeeting
-                  ? eventsScheduleMeetImg
-                  : (e.eventType || '').toLowerCase().includes('plant')
-                  ? eventsSchedulePlantImg
-                  : eventsScheduleCleanImg),
-            };
-          });
-          setEvents([...enriched, ...curatedEvents]);
-        }
-      } catch (err) {
-        setEvents(curatedEvents);
+  const fetchEvents = useCallback(async () => {
+    try {
+      const { data } = await API.get('/public/events');
+      const list = Array.isArray(data) ? data : Array.isArray(data?.events) ? data.events : null;
+      if (Array.isArray(list)) {
+        const enriched = list.map((e) => {
+          const d = new Date(e.date || Date.now());
+          const isMeeting = (e.eventType || '').toLowerCase().includes('meeting');
+          const isPast = e.status === 'Completed' || d < new Date();
+          return {
+            ...e,
+            bucket: isMeeting ? 'Meetings' : isPast ? 'Past Events' : 'Upcoming',
+            dayLabel: String(d.getDate()).padStart(2, '0'),
+            monthLabel: d.toLocaleDateString('en-US', { month: 'short' }),
+            bannerImage:
+              e.bannerImage ||
+              (isMeeting
+                ? eventsScheduleMeetImg
+                : (e.eventType || '').toLowerCase().includes('plant')
+                ? eventsSchedulePlantImg
+                : eventsScheduleCleanImg),
+          };
+        });
+        setEvents(enriched);
       }
-    };
-    fetchEvents();
+    } catch (err) {
+      setEvents(curatedEvents);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
+
+  useRealtimeRefresh('events', fetchEvents);
 
   const tabs = ['Upcoming', 'Past Events', 'Meetings'];
   const filteredEvents = events.filter((evt) => evt.bucket === activeTab);
 
   return (
     <div className="clean-page-wrapper" style={{ minHeight: '100vh', background: '#ffffff', color: '#1e293b' }}>
-      {/* 1. EVENTS HERO BANNER (Matches Reference Design) */}
+      {/* 1. EVENTS HERO BANNER */}
       <HeroBanner
+        bannerKey="initiatives"
         title="Drives & Events"
         subtitle="Join Our Events for a Greener Tomorrow"
       />
@@ -186,42 +192,15 @@ const Events = () => {
       </section>
 
       {/* 3. VOLUNTEER CTA BANNER */}
-      <section
-        style={{
-          background: 'var(--footer-secondary, #006B3C)',
-          color: 'var(--footer-heading, #FFFFFF)',
-          padding: '4rem 1.5rem',
-          textAlign: 'center',
-          borderBottom: '1px solid var(--footer-border, #38845C)',
-        }}
-      >
-        <div style={{ maxWidth: '780px', margin: '0 auto' }}>
-          <h2 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.35rem)', fontWeight: 800, margin: '0 0 0.85rem' }}>
-            Ready to Join the Next Weekend River Cleanup?
-          </h2>
-          <p style={{ fontSize: '1rem', color: '#f0fdf4', lineHeight: 1.7, margin: '0 0 1.75rem' }}>
-            Register once as an active volunteer to get scheduled drive alerts, safety gear, and digital participation certificates.
-          </p>
-          <Link
-            to="/register"
-            style={{
-              background: '#ffffff',
-              color: '#1e6e14',
-              padding: '0.8rem 1.85rem',
-              borderRadius: '9999px',
-              fontWeight: 700,
-              fontSize: '0.95rem',
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}
-          >
-            <span>Register Free as Volunteer</span>
-            <ArrowRight size={16} />
-          </Link>
-        </div>
-      </section>
+      <PreFooterCTA
+        badge="JOIN THE CONSERVATION MOVEMENT"
+        title="Ready to Join the Next Weekend River Cleanup?"
+        subtitle="Register once as an active volunteer to get scheduled drive alerts, safety gear, and digital participation certificates."
+        primaryLabel="Register Free as Volunteer"
+        primaryTo="/register/volunteer"
+        secondaryLabel="Contact Our Coordinators"
+        secondaryTo="/contact"
+      />
     </div>
   );
 };

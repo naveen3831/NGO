@@ -1,4 +1,5 @@
 import Meeting from '../models/Meeting.js';
+import { emitRealtimeUpdate } from '../utils/socket.js';
 
 // @desc    Get meetings permitted for members
 // @route   GET /api/v1/member/meetings
@@ -58,6 +59,7 @@ export const createMeeting = async (req, res, next) => {
       createdBy: req.user._id,
     });
 
+    emitRealtimeUpdate('meetings', 'created', meeting._id);
     res.status(201).json(meeting);
   } catch (error) {
     next(error);
@@ -77,6 +79,7 @@ export const updateMeeting = async (req, res, next) => {
     Object.assign(meeting, req.body);
     const updatedMeeting = await meeting.save();
 
+    emitRealtimeUpdate('meetings', 'updated', updatedMeeting._id);
     res.json(updatedMeeting);
   } catch (error) {
     next(error);
@@ -94,6 +97,7 @@ export const deleteMeeting = async (req, res, next) => {
     }
 
     await Meeting.findByIdAndDelete(req.params.id);
+    emitRealtimeUpdate('meetings', 'deleted', req.params.id);
     res.json({ message: 'Meeting successfully removed' });
   } catch (error) {
     next(error);

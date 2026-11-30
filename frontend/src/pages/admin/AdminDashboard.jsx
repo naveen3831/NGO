@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import {
   Users,
   Calendar,
@@ -23,29 +24,31 @@ const AdminDashboard = () => {
   const [error, setError] = useState(null);
   const [chartPeriod, setChartPeriod] = useState('Last 6 Months');
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const { data } = await API.get('/admin/stats');
-        setStats(data);
-      } catch (err) {
-        console.error('Stats fetch error:', err);
-        // Fall back gracefully with mock-aligned statistics
-        setStats({
-          counts: {
-            totalMembers: 482,
-            totalEvents: 24,
-            totalAnnouncements: 18,
-            websitePages: 12,
-          },
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchStats();
+  const fetchStats = useCallback(async () => {
+    try {
+      const { data } = await API.get('/admin/stats');
+      setStats(data);
+    } catch (err) {
+      console.error('Stats fetch error:', err);
+      // Fall back gracefully with mock-aligned statistics
+      setStats({
+        counts: {
+          totalMembers: 482,
+          totalEvents: 24,
+          totalAnnouncements: 18,
+          websitePages: 12,
+        },
+      });
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
+
+  useRealtimeRefresh('*', fetchStats);
 
   const counts = stats?.counts || {};
   const totalMembers = counts.totalMembers || 482;

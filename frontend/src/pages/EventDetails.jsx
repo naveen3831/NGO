@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
+import { enhanceCloudinaryUrl } from '../utils/imageUtils';
 import eventsScheduleCleanImg from '../assets/events-schedule-clean.jpg';
 import eventsSchedulePlantImg from '../assets/events-schedule-plant.jpg';
 import eventsScheduleMeetImg from '../assets/events-schedule-meet.jpg';
@@ -101,6 +103,7 @@ const sampleEventsById = {
 
 const EventDetails = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -173,24 +176,27 @@ const EventDetails = () => {
     }
   };
 
-  useEffect(() => {
-    const fetchEvent = async () => {
-      if (sampleEventsById[id]) {
-        setEvent(sampleEventsById[id]);
-        setLoading(false);
-        return;
-      }
-      try {
-        const res = await API.get(`/public/events/${id}`);
-        setEvent(res.data);
-      } catch (err) {
-        setEvent(sampleEventsById['sample-drv-1']);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchEvent();
+  const fetchEvent = useCallback(async () => {
+    if (sampleEventsById[id]) {
+      setEvent(sampleEventsById[id]);
+      setLoading(false);
+      return;
+    }
+    try {
+      const res = await API.get(`/public/events/${id}`);
+      setEvent(res.data);
+    } catch (err) {
+      setEvent(sampleEventsById['sample-drv-1']);
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    fetchEvent();
+  }, [fetchEvent]);
+
+  useRealtimeRefresh('events', fetchEvent);
 
   if (loading) {
     return (
@@ -228,50 +234,51 @@ const EventDetails = () => {
   return (
     <div className="clean-page-wrapper" style={{ background: '#ffffff' }}>
       <HeroBanner
+        bannerKey="initiatives"
         title={event?.title || 'Drives & Events'}
         subtitle="Together for a Cleaner and Greener Godavari"
       />
 
       <section className="section-padding" style={{ paddingTop: '1.5rem' }}>
         <div className="container" style={{ maxWidth: '1120px' }}>
-          <Link
-            to="/events"
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/initiatives?tab=events'))}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.45rem',
+              background: '#f8fafc',
               color: '#064e3b',
-              fontWeight: 600,
-              textDecoration: 'none',
+              border: '1px solid #e2e8f0',
+              borderRadius: '9999px',
+              padding: '0.4rem 0.95rem',
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              cursor: 'pointer',
               marginBottom: '1.5rem',
             }}
           >
             <ArrowLeft size={16} />
-            <span>Back</span>
-          </Link>
+            <span>Back to Events</span>
+          </button>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-              gap: '2rem',
-              alignItems: 'start',
-            }}
-          >
+          <div className="eco-detail-main-grid">
             {/* Left Main Image & Full Description */}
             <div>
               <div
                 style={{
-                  borderRadius: '16px',
+                  borderRadius: '14px',
                   overflow: 'hidden',
                   border: '1px solid #e2e8f0',
-                  boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
-                  marginBottom: '1.75rem',
+                  boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)',
+                  marginBottom: '1.25rem',
                 }}
               >
                 <img
-                  src={event?.image || eventsScheduleCleanImg}
+                  src={enhanceCloudinaryUrl(event?.image || event?.bannerImage || eventsScheduleCleanImg, 1200)}
                   alt={event?.title}
+                  className="eco-detail-cover-img"
                   style={{ width: '100%', height: '340px', objectFit: 'cover', display: 'block' }}
                 />
               </div>
@@ -314,6 +321,7 @@ const EventDetails = () => {
                   {schedule.map((slot, idx) => (
                     <div
                       key={idx}
+                      className="eco-detail-schedule-row"
                       style={{
                         display: 'flex',
                         gap: '1rem',

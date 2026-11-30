@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import {
   recordAdminAction,
   AUDIT_EVENT_NAME,
@@ -504,8 +505,8 @@ const AdminUsers = () => {
   const [auditLogs, setAuditLogs] = useState([]);
 
   // Fetch Users & Audit Logs
-  const fetchRbacData = async () => {
-    setLoading(true);
+  const fetchRbacData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await api.get('/admin/rbac/overview');
       if (res.data?.users && Array.isArray(res.data.users) && res.data.users.length > 0) {
@@ -529,16 +530,16 @@ const AdminUsers = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const fetchAuditLogs = async () => {
+  const fetchAuditLogs = useCallback(async () => {
     try {
       const res = await api.get('/admin/audit-logs');
       if (res.data?.logs && Array.isArray(res.data.logs)) {
         setAuditLogs(res.data.logs);
       }
     } catch (e) {}
-  };
+  }, []);
 
   useEffect(() => {
     fetchRbacData();
@@ -550,8 +551,13 @@ const AdminUsers = () => {
       }
     };
     window.addEventListener(AUDIT_EVENT_NAME, handleAuditEvent);
-  return () => window.removeEventListener(AUDIT_EVENT_NAME, handleAuditEvent);
-  }, []);
+    return () => window.removeEventListener(AUDIT_EVENT_NAME, handleAuditEvent);
+  }, [fetchRbacData, fetchAuditLogs]);
+
+  useRealtimeRefresh(['users', 'members', 'memberships'], () => {
+    fetchRbacData(true);
+    fetchAuditLogs();
+  });
 
   const persistUsers = (newUsers) => {
     setUsers(newUsers);

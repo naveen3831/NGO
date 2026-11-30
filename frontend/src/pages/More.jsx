@@ -2,65 +2,57 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  UserPlus,
-  Megaphone,
+  Info,
   Image as ImageIcon,
-  Sprout,
+  UserPlus,
+  LayoutDashboard,
   LogOut,
   LogIn,
   ChevronRight,
 } from 'lucide-react';
 
 const More = () => {
-  const { user, logout } = useAuth();
+  const { user, isAdmin, isVolunteer, logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
+  const dashboardPath = isAdmin ? '/admin' : isVolunteer ? '/volunteer' : '/member';
+
   const menuItems = [
     {
-      label: 'Join Us',
-      desc: 'Become a member or volunteer for River Godavari',
-      icon: UserPlus,
-      iconBg: '#e8f5e9',
-      iconColor: '#006B3C',
-      onClick: () => navigate('/register'),
+      label: 'About Us',
+      desc: 'Mission, vision & NGO heritage',
+      icon: Info,
+      onClick: () => navigate('/about'),
     },
     {
-      label: 'Announcements',
-      desc: 'Official circulars, cleanliness alerts & notices',
-      icon: Megaphone,
-      iconBg: '#eff6ff',
-      iconColor: '#1d4ed8',
-      onClick: () => navigate('/announcements'),
-    },
-    {
-      label: 'Gallery',
-      desc: 'Photos from river cleanups & plantation drives',
+      label: 'Photo Gallery',
+      desc: 'Cleanups & plantation archive',
       icon: ImageIcon,
-      iconBg: '#fef3c7',
-      iconColor: '#b45309',
       onClick: () => navigate('/initiatives?tab=gallery'),
     },
     {
-      label: 'Initiatives',
-      desc: 'Explore activities, events & conservation programs',
-      icon: Sprout,
-      iconBg: '#ecfdf5',
-      iconColor: '#047857',
-      onClick: () => navigate('/initiatives'),
+      label: 'Join Us',
+      desc: 'Become a volunteer or member',
+      icon: UserPlus,
+      onClick: () => navigate('/register/volunteer'),
     },
     ...(user
       ? [
           {
+            label: 'My Dashboard',
+            desc: 'View your profile & activity',
+            icon: LayoutDashboard,
+            onClick: () => navigate(dashboardPath),
+          },
+          {
             label: 'Log Out',
             desc: 'Sign out of your account',
             icon: LogOut,
-            iconBg: '#fee2e2',
-            iconColor: '#dc2626',
             isDanger: true,
             onClick: handleLogout,
           },
@@ -68,33 +60,31 @@ const More = () => {
       : [
           {
             label: 'Login',
-            desc: 'Sign in to your member or admin account',
+            desc: 'Member, volunteer & admin portal',
             icon: LogIn,
-            iconBg: '#f1f5f9',
-            iconColor: '#334155',
             onClick: () => navigate('/login'),
           },
         ]),
   ];
 
   return (
-    <div style={{ minHeight: '75vh', background: '#F7FBF7', padding: '1.5rem 1rem 5rem' }}>
-      <div style={{ maxWidth: '640px', margin: '0 auto' }}>
-        <div style={{ marginBottom: '1.15rem' }}>
-          <h2 style={{ margin: '0 0 0.25rem', color: '#064e3b', fontSize: '1.4rem', fontWeight: 800 }}>
-            More Options
+    <div style={{ minHeight: '72vh', background: '#f8fafc', padding: '1.35rem 1rem 5.5rem' }}>
+      <div style={{ maxWidth: '520px', margin: '0 auto' }}>
+        <div style={{ marginBottom: '1rem' }}>
+          <h2 style={{ margin: '0 0 0.2rem', color: '#0f172a', fontSize: '1.3rem', fontWeight: 800 }}>
+            More
           </h2>
-          <p style={{ margin: 0, color: '#64748b', fontSize: '0.86rem' }}>
-            Quick access to NGO initiatives, updates, gallery, and account actions.
+          <p style={{ margin: 0, color: '#64748b', fontSize: '0.84rem' }}>
+            Explore organization details and account options.
           </p>
         </div>
 
         <div
           style={{
             background: '#ffffff',
-            borderRadius: '18px',
+            borderRadius: '14px',
             border: '1px solid #e2e8f0',
-            boxShadow: '0 4px 14px rgba(15, 23, 42, 0.04)',
+            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
             overflow: 'hidden',
           }}
         >
@@ -110,7 +100,7 @@ const More = () => {
                   background: '#ffffff',
                   border: 'none',
                   borderBottom: idx < arr.length - 1 ? '1px solid #f1f5f9' : 'none',
-                  padding: '0.95rem 1.15rem',
+                  padding: '0.9rem 1rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -122,11 +112,11 @@ const More = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
                   <div
                     style={{
-                      width: '40px',
-                      height: '40px',
+                      width: '38px',
+                      height: '38px',
                       borderRadius: '10px',
-                      background: item.iconBg,
-                      color: item.iconColor,
+                      background: item.isDanger ? '#fef2f2' : '#ecfdf5',
+                      color: item.isDanger ? '#dc2626' : '#047857',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -138,21 +128,30 @@ const More = () => {
                   <div style={{ minWidth: 0 }}>
                     <div
                       style={{
-                        fontSize: '0.95rem',
+                        fontSize: '0.94rem',
                         fontWeight: 700,
                         color: item.isDanger ? '#dc2626' : '#0f172a',
-                        lineHeight: 1.3,
+                        lineHeight: 1.25,
                       }}
                     >
                       {item.label}
                     </div>
-                    <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '1px' }}>
+                    <div
+                      style={{
+                        fontSize: '0.77rem',
+                        color: '#64748b',
+                        marginTop: '2px',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
                       {item.desc}
                     </div>
                   </div>
                 </div>
                 <ChevronRight
-                  size={17}
+                  size={16}
                   color={item.isDanger ? '#dc2626' : '#94a3b8'}
                   style={{ flexShrink: 0 }}
                 />
@@ -166,4 +165,3 @@ const More = () => {
 };
 
 export default More;
-

@@ -2,10 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import API from '../services/api';
 import HeroBanner from '../components/HeroBanner';
+import PreFooterCTA from '../components/PreFooterCTA';
+import { getPublicWebsiteContent } from '../utils/siteContentCache';
 import { MapPin, Phone, Mail, Clock, Send, CheckCircle, AlertCircle, Globe, Share2, MessageCircle, Video } from 'lucide-react';
 
 const Contact = () => {
   const location = useLocation();
+  const [siteContent, setSiteContent] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -16,6 +19,12 @@ const Contact = () => {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    getPublicWebsiteContent()
+      .then((data) => setSiteContent(data))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (location.hash) {
@@ -50,8 +59,9 @@ const Contact = () => {
   return (
     <div className="clean-page-wrapper">
       <HeroBanner
+        bannerKey="contact"
         title="Contact Us"
-        subtitle="Together for a Cleaner and Greener Godavari"
+        subtitle="Reach Our Riverfront Secretariat & Volunteer Desk"
       />
 
       <div className="container section-padding">
@@ -71,7 +81,7 @@ const Contact = () => {
                 </div>
                 <div>
                   <strong>Secretariat Office</strong>
-                  <p>Godavari Bund Road, Opp. Kotilingala Ghat Temple, Rajahmundry, AP - 533101</p>
+                  <p>{siteContent?.contactInfo?.address || 'Godavari Bund Road, Opp. Kotilingala Ghat Temple, Rajahmundry, AP - 533101'}</p>
                 </div>
               </div>
 
@@ -81,8 +91,8 @@ const Contact = () => {
                 </div>
                 <div>
                   <strong>Phone & Helplines</strong>
-                  <p>Main Secretariat: +91 883 245 7890</p>
-                  <p>Ghat Emergency Helpline: +91 944 012 3456</p>
+                  <p>Main Secretariat: {siteContent?.contactInfo?.phone || '+91 883 245 7890'}</p>
+                  <p>Ghat Emergency Helpline: {siteContent?.contactInfo?.helpline || '+91 944 012 3456'}</p>
                 </div>
               </div>
 
@@ -92,7 +102,7 @@ const Contact = () => {
                 </div>
                 <div>
                   <strong>Official Email</strong>
-                  <p>contact@godhavari.org</p>
+                  <p>{siteContent?.contactInfo?.email || 'contact@godhavari.org'}</p>
                 </div>
               </div>
 
@@ -102,7 +112,7 @@ const Contact = () => {
                 </div>
                 <div>
                   <strong>Office Hours</strong>
-                  <p>Monday - Saturday: 8:30 AM – 6:30 PM</p>
+                  <p>{siteContent?.contactInfo?.officeHours || 'Monday - Saturday: 8:30 AM – 6:30 PM'}</p>
                   <p>Sunday Morning Cleanups: 6:00 AM – 11:30 AM</p>
                 </div>
               </div>
@@ -241,6 +251,16 @@ const Contact = () => {
           />
         </div>
       </div>
+
+      <PreFooterCTA
+        badge="VOLUNTEER WITH US"
+        title="Ready to Protect River Godavari Together?"
+        subtitle="Join our upcoming riverside cleanliness drives, tree plantations, or community awareness workshops across Rajahmundry."
+        primaryLabel="Register Free as Volunteer"
+        primaryTo="/register/volunteer"
+        secondaryLabel="Explore Our Initiatives"
+        secondaryTo="/initiatives"
+      />
     </div>
   );
 };

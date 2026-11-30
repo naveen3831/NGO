@@ -1,10 +1,153 @@
 import User from '../models/User.js';
 import Membership from '../models/Membership.js';
 import Notification from '../models/Notification.js';
-import generateToken from '../utils/generateToken.js';
+import Session from '../models/Session.js';
+import generateToken, { SESSION_TTL_MS } from '../utils/generateToken.js';
+import {
+  SESSION_COOKIE_NAME,
+  generateOpaqueSessionToken,
+  hashSessionToken,
+  setAuthCookies,
+  clearAuthCookies,
+} from '../utils/cookieUtils.js';
 import { sendRegistrationEmail } from '../utils/emailService.js';
 import { broadcastAdminEvent } from '../utils/realtimeHub.js';
 import { resolveCloudinaryImage } from '../utils/cloudinaryService.js';
+import { emitRealtimeUpdate } from '../utils/socket.js';
+
+const getClientIp = (req) =>
+  req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+  req.ip ||
+  req.socket?.remoteAddress ||
+  '';
+
+const issueUserSession = async (req, res, user) => {
+  const sessionToken = generateOpaqueSessionToken();
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+
+  const session = await Session.create({
+    user: user._id,
+    sessionTokenHash: hashSessionToken(sessionToken),
+    role: user.role || 'member',
+    ipAddress: getClientIp(req),
+    userAgent: String(req.headers['user-agent'] || '').slice(0, 250),
+    expiresAt,
+  });
+
+  const token = generateToken(user._id, session._id, user.role);
+  setAuthCookies(res, req, { token, sessionToken });
+
+  return { token, sessionId: session._id, expiresAt };
+};
+
+// @desc    Unified role-based login (auto-detects Admin, Volunteer, or Member)
+// @route   POST /api/v1/auth/login
+// @access  Public
+export const unifiedLogin = async (req, res, next) => {
+  try {
+    let { identifier, password } = req.body;
+
+    if (!identifier || !password) {
+      return res.status(400).json({ message: 'Please provide your email, Member ID, or phone and password' });
+    }
+
+    identifier = identifier.trim();
+    password = password.trim();
+
+    const lowerIdent = identifier.toLowerCase();
+    const targetEmail =
+      lowerIdent === 'admin' || lowerIdent === 'administrator'
+        ? 'admin@gmail.com'
+        : lowerIdent;
+
+    let user = await User.findOne({
+      $or: [
+        { email: targetEmail },
+        { memberId: identifier.toUpperCase() },
+        { phone: identifier },
+      ],
+    }).select('+password');
+
+    if (!user && (targetEmail === 'admin@gmail.com' || lowerIdent === 'admin')) {
+      user = await User.findOne({ role: 'admin' }).select('+password');
+    }
+
+    if (!user) {
+      return res.status(401).json({ message: 'Account not found. Please verify your email, ID, or phone.' });
+    }
+
+    const isMatch = await user.matchPassword(password);
+    if (!isMatch) {
+      return res.status(401).json({ message: 'Invalid password. Please try again.' });
+    }
+
+    const lowerRole = (user.role || '').toLowerCase();
+    const adminRoles = ['admin', 'super_admin', 'super admin', 'staff_coordinator', 'staff coordinator', 'staff'];
+    const isVolunteerRole = ['volunteer', 'general volunteer', 'general_volunteer'].includes(lowerRole);
+    const isAdminRole = adminRoles.includes(lowerRole);
+
+    const membership = isAdminRole ? null : await Membership.findOne({ user: user._id });
+
+    if (
+      user.email !== 'admin@gmail.com' &&
+      (membership?.status === 'Suspended' ||
+        user.accountStatus?.toLowerCase() === 'inactive' ||
+        user.isActive === false)
+    ) {
+      return res.status(403).json({
+        code: 'ACCOUNT_SUSPENDED',
+        suspended: true,
+        message: 'Your account has been suspended. Please contact the administrator.',
+        reason: membership?.remarks || user.accessReason || '',
+      });
+    }
+
+    if (!isAdminRole) {
+      const mStatus = membership?.status || 'Pending';
+      if (mStatus === 'Pending' || mStatus === 'Pending Approval' || user.accountStatus === 'Pending') {
+        return res.status(403).json({
+          message: 'Your registration is pending administrator approval. You can log in once approved.',
+        });
+      }
+      if (mStatus === 'Rejected') {
+        return res.status(403).json({
+          message: membership?.remarks
+            ? `Your registration was not approved. Reason: ${membership.remarks}`
+            : 'Your registration was not approved by the administrator.',
+        });
+      }
+      if (mStatus !== 'Active' && mStatus !== 'Approved') {
+        return res.status(403).json({
+          message: 'Your account is not active yet. Please contact the administrator.',
+        });
+      }
+    }
+
+    const { token, sessionId, expiresAt } = await issueUserSession(req, res, user);
+    const dashboardPath = isAdminRole ? '/admin' : isVolunteerRole ? '/volunteer' : '/member';
+
+    res.json({
+      _id: user._id,
+      memberId: user.memberId,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      role: user.role,
+      accountStatus: user.accountStatus,
+      isActive: user.isActive,
+      designation: user.designation,
+      avatar: user.avatar,
+      address: user.address,
+      membership: membership || null,
+      dashboardPath,
+      sessionId,
+      expiresAt,
+      token,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 // @desc    Admin login
 // @route   POST /api/v1/auth/admin/login
@@ -50,7 +193,6 @@ export const adminLogin = async (req, res, next) => {
       'Super Admin',
       'Admin',
       'Staff Coordinator',
-      'General Volunteer',
     ];
 
     if (!allowedAdminRoles.includes(user.role)) {
@@ -74,6 +216,8 @@ export const adminLogin = async (req, res, next) => {
       });
     }
 
+    const { token, sessionId, expiresAt } = await issueUserSession(req, res, user);
+
     res.json({
       _id: user._id,
       memberId: user.memberId,
@@ -83,7 +227,9 @@ export const adminLogin = async (req, res, next) => {
       role: user.role,
       designation: user.designation,
       avatar: user.avatar,
-      token: generateToken(user._id),
+      sessionId,
+      expiresAt,
+      token,
     });
   } catch (error) {
     next(error);
@@ -95,7 +241,7 @@ export const adminLogin = async (req, res, next) => {
 // @access  Public
 export const memberLogin = async (req, res, next) => {
   try {
-    let { identifier, password } = req.body;
+    let { identifier, password, role: expectedRole } = req.body;
 
     if (!identifier || !password) {
       return res.status(400).json({ message: 'Please provide Member ID / Email and password' });
@@ -103,6 +249,7 @@ export const memberLogin = async (req, res, next) => {
 
     identifier = identifier.trim();
     password = password.trim();
+    const reqRole = expectedRole ? String(expectedRole).trim().toLowerCase() : '';
 
     // Match by email, memberId, or phone
     const user = await User.findOne({
@@ -114,7 +261,7 @@ export const memberLogin = async (req, res, next) => {
     }).select('+password');
 
     if (!user) {
-      return res.status(401).json({ message: 'Member record not found. Please verify your Member ID or email.' });
+      return res.status(401).json({ message: 'Account not found. Please verify your ID, email, or phone.' });
     }
 
     const isMatch = await user.matchPassword(password);
@@ -125,14 +272,36 @@ export const memberLogin = async (req, res, next) => {
     // Fetch membership details
     const membership = await Membership.findOne({ user: user._id });
 
-    // Require administrator approval before member/volunteer login is permitted
+    // Require matching account role & administrator approval before login
     const lowerRole = (user.role || '').toLowerCase();
-    if (
-      lowerRole === 'member' ||
+    const actualPortalRole =
       lowerRole === 'volunteer' ||
       lowerRole === 'general volunteer' ||
       lowerRole === 'general_volunteer'
-    ) {
+        ? 'volunteer'
+        : lowerRole === 'member'
+        ? 'member'
+        : 'admin';
+
+    if (reqRole && (reqRole === 'member' || reqRole === 'volunteer')) {
+      if (actualPortalRole === 'admin') {
+        return res.status(403).json({
+          code: 'ROLE_MISMATCH',
+          message: 'This is an Administrator account. Please select the Admin role to sign in.',
+        });
+      }
+      if (actualPortalRole !== reqRole) {
+        return res.status(403).json({
+          code: 'ROLE_MISMATCH',
+          message:
+            actualPortalRole === 'volunteer'
+              ? 'This account is registered as a Volunteer. Please select the Volunteer role to open your Volunteer Dashboard.'
+              : 'This account is registered as a Member. Please select the Member role to open your Member Dashboard.',
+        });
+      }
+    }
+
+    if (actualPortalRole === 'member' || actualPortalRole === 'volunteer') {
       const mStatus = membership?.status || 'Pending';
       if (
         mStatus === 'Suspended' ||
@@ -165,6 +334,8 @@ export const memberLogin = async (req, res, next) => {
       }
     }
 
+    const { token, sessionId, expiresAt } = await issueUserSession(req, res, user);
+
     res.json({
       _id: user._id,
       memberId: user.memberId,
@@ -178,7 +349,9 @@ export const memberLogin = async (req, res, next) => {
       avatar: user.avatar,
       address: user.address,
       membership: membership || null,
-      token: generateToken(user._id),
+      sessionId,
+      expiresAt,
+      token,
     });
   } catch (error) {
     next(error);
@@ -300,6 +473,9 @@ export const registerMember = async (req, res, next) => {
       isVolunteer,
     });
 
+    emitRealtimeUpdate('members', 'created', user._id);
+    emitRealtimeUpdate('memberships', 'created', membership._id);
+    emitRealtimeUpdate('notifications', 'created');
     res.status(201).json({
       _id: user._id,
       memberId: user.memberId,
@@ -381,6 +557,7 @@ export const updateMyAvatar = async (req, res, next) => {
     user.avatar = cleaned ? await resolveCloudinaryImage(cleaned, 'avatars') : '';
     const saved = await user.save();
 
+    emitRealtimeUpdate('members', 'updated', saved._id);
     res.json({
       message: cleaned ? 'Profile image updated successfully' : 'Profile image removed',
       avatar: saved.avatar,
@@ -428,6 +605,15 @@ export const updateAdminSettings = async (req, res, next) => {
 
     await user.save();
 
+    if (newPassword && req.sessionId) {
+      await Session.updateMany(
+        { user: user._id, _id: { $ne: req.sessionId }, isActive: true },
+        { $set: { isActive: false, revokedAt: new Date(), revokeReason: 'Password changed' } }
+      );
+    }
+
+    emitRealtimeUpdate('members', 'updated', user._id);
+    emitRealtimeUpdate('profile', 'updated', user._id);
     res.json({
       message: 'Settings updated successfully',
       user: {
@@ -442,6 +628,89 @@ export const updateAdminSettings = async (req, res, next) => {
         avatar: user.avatar,
       },
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Sign out current session and clear HttpOnly cookies
+// @route   POST /api/v1/auth/logout
+// @access  Public / Optional Auth
+export const logoutSession = async (req, res, next) => {
+  try {
+    const rawSidCookie = req.cookies?.[SESSION_COOKIE_NAME];
+    if (rawSidCookie) {
+      await Session.updateOne(
+        { sessionTokenHash: hashSessionToken(rawSidCookie), isActive: true },
+        { $set: { isActive: false, revokedAt: new Date(), revokeReason: 'Signed out' } }
+      );
+    }
+    clearAuthCookies(res, req);
+    res.json({ message: 'Signed out successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Revoke all active sessions for current user
+// @route   POST /api/v1/auth/logout-all
+// @access  Private
+export const logoutAllSessions = async (req, res, next) => {
+  try {
+    await Session.updateMany(
+      { user: req.user._id, isActive: true },
+      { $set: { isActive: false, revokedAt: new Date(), revokeReason: 'Signed out of all sessions' } }
+    );
+    clearAuthCookies(res, req);
+    res.json({ message: 'All sessions signed out successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    List active sessions for current user
+// @route   GET /api/v1/auth/sessions
+// @access  Private
+export const getMySessions = async (req, res, next) => {
+  try {
+    const sessions = await Session.find({
+      user: req.user._id,
+      isActive: true,
+      expiresAt: { $gt: new Date() },
+    })
+      .select('-sessionTokenHash')
+      .sort({ lastActivityAt: -1 })
+      .lean();
+
+    const currentSid = req.sessionId ? String(req.sessionId) : '';
+    res.json(
+      sessions.map((s) => ({
+        ...s,
+        isCurrent: currentSid && String(s._id) === currentSid,
+      }))
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Revoke a specific session by ID
+// @route   DELETE /api/v1/auth/sessions/:id
+// @access  Private
+export const revokeSessionById = async (req, res, next) => {
+  try {
+    const updated = await Session.findOneAndUpdate(
+      { _id: req.params.id, user: req.user._id, isActive: true },
+      { $set: { isActive: false, revokedAt: new Date(), revokeReason: 'Revoked by user' } },
+      { new: true }
+    );
+    if (!updated) {
+      return res.status(404).json({ message: 'Active session not found' });
+    }
+    if (req.sessionId && String(req.sessionId) === String(updated._id)) {
+      clearAuthCookies(res, req);
+    }
+    res.json({ message: 'Session revoked successfully' });
   } catch (error) {
     next(error);
   }

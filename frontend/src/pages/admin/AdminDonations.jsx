@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import API from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import { HeartHandshake, Trash2, AlertTriangle, ArrowLeft } from 'lucide-react';
 
 const AdminDonations = () => {
@@ -9,19 +10,22 @@ const AdminDonations = () => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  useEffect(() => {
-    const loadDonations = async () => {
-      try {
-        const res = await API.get('/admin/donations');
-        setDonations(Array.isArray(res.data) ? res.data : []);
-      } catch (err) {
-        console.error('Failed to load donations:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadDonations();
+  const loadDonations = useCallback(async () => {
+    try {
+      const res = await API.get('/admin/donations');
+      setDonations(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      console.error('Failed to load donations:', err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadDonations();
+  }, [loadDonations]);
+
+  useRealtimeRefresh('donations', loadDonations);
 
   const totalAmount = donations.reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
 

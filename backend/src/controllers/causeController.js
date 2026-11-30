@@ -1,5 +1,6 @@
 import Cause from '../models/Cause.js';
 import { resolveCloudinaryImage } from '../utils/cloudinaryService.js';
+import { emitRealtimeUpdate } from '../utils/socket.js';
 
 // @desc    Get all causes
 // @route   GET /api/causes
@@ -49,6 +50,7 @@ export const createCause = async (req, res, next) => {
     });
 
     const createdCause = await cause.save();
+    emitRealtimeUpdate('causes', 'created', createdCause._id);
     res.status(201).json(createdCause);
   } catch (error) {
     next(error);

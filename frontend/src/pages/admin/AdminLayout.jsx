@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import API from '../../services/api';
 import Logo from '../../components/Logo';
 import UserAvatar from '../../components/UserAvatar';
@@ -35,14 +36,17 @@ const AdminLayout = () => {
 
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const fetchAdminInbox = async () => {
+  const fetchAdminInbox = useCallback(async () => {
     try {
       const { data } = await API.get('/admin/notifications/admin-inbox');
-      setUnreadCount(data.unreadCount || 0);
+      const nextCount = data.unreadCount || 0;
+      setUnreadCount((prev) => (prev === nextCount ? prev : nextCount));
     } catch {
       // Ignore transient polling errors
     }
-  };
+  }, []);
+
+  useRealtimeRefresh(['notifications', 'members', 'contacts', 'events'], fetchAdminInbox);
 
   useEffect(() => {
     fetchAdminInbox();
@@ -53,7 +57,8 @@ const AdminLayout = () => {
 
     if (token) {
       eventSource = new EventSource(
-        `${baseUrl}/admin/notifications/stream?token=${encodeURIComponent(token)}`
+        `${baseUrl}/admin/notifications/stream?token=${encodeURIComponent(token)}`,
+        { withCredentials: true }
       );
 
       eventSource.addEventListener('new_registration', (event) => {
@@ -84,11 +89,18 @@ const AdminLayout = () => {
           // Ignore malformed SSE payload
         }
       });
+
+      eventSource.onerror = () => {
+        if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+          eventSource.close();
+          eventSource = null;
+        }
+      };
     }
 
     const syncUnread = () => fetchAdminInbox();
     window.addEventListener('ngo-admin-notifications-sync', syncUnread);
-    const pollInterval = setInterval(fetchAdminInbox, 15000);
+    const pollInterval = setInterval(fetchAdminInbox, 30000);
 
     return () => {
       if (eventSource) eventSource.close();
@@ -154,8 +166,8 @@ const AdminLayout = () => {
         {/* Brand Lockup: Vector Emblem + 3-line Stacked Name + Hide Button */}
         <div className="eco-sidebar-brand">
           <Link
-            to="/"
-            title="View Public Website (Home & Navbar)"
+            to="/admin"
+            title="Admin Dashboard"
             style={{
               display: 'flex',
               alignItems: 'center',

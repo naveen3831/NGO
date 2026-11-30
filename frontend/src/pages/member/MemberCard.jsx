@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import API from '../../services/api';
 import OfficialIdCard, {
   DEFAULT_ORG_NAME,
@@ -26,26 +27,27 @@ const MemberCard = () => {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoFeedback, setPhotoFeedback] = useState({ type: '', message: '' });
 
+  const loadBranding = useCallback(() => {
+    API.get('/public/content')
+      .then((res) => {
+        if (res.data) {
+          setBranding({
+            orgName: res.data.orgName?.trim() || DEFAULT_ORG_NAME,
+            logoUrl: res.data.logoUrl?.trim() || '',
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     refreshProfile?.();
-
-    const loadBranding = () => {
-      API.get('/public/content')
-        .then((res) => {
-          if (res.data) {
-            setBranding({
-              orgName: res.data.orgName?.trim() || DEFAULT_ORG_NAME,
-              logoUrl: res.data.logoUrl?.trim() || '',
-            });
-          }
-        })
-        .catch(() => {});
-    };
-
     loadBranding();
     window.addEventListener('ngo-logo-updated', loadBranding);
     return () => window.removeEventListener('ngo-logo-updated', loadBranding);
-  }, []);
+  }, [loadBranding]);
+
+  useRealtimeRefresh('website', loadBranding);
 
   const isVolunteer = user?.role?.toLowerCase() === 'volunteer';
   const roleLabel = isVolunteer ? 'Volunteer' : 'Member';

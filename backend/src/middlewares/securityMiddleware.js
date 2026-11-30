@@ -1,0 +1,129 @@
+import { parseCookies } from '../utils/cookieUtils.js';
+
+/**
+ * Attach parsed cookies onto req.cookies cleanly without extra dependencies.
+ */
+export const cookieMiddleware = (req, res, next) => {
+  req.cookies = parseCookies(req.headers?.cookie || '');
+  next();
+};
+
+/**
+ * Set baseline security HTTP response headers (Helmet-style hardening).
+ */
+export const securityHeaders = (req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('X-XSS-Protection', '0');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+};
+
+const sanitizeObject = (obj) => {
+  if (!obj || typeof obj !== 'object') return obj;
+  if (Array.isArray(obj)) {
+    return obj.map((item) => sanitizeObject(item));
+  }
+
+  for (const key of Object.keys(obj)) {
+    if (
+      key.startsWith('$') ||
+      key === '__proto__' ||
+      key === 'constructor' ||
+      key === 'prototype'
+    ) {
+      delete obj[key];
+      continue;
+    }
+    if (typeof obj[key] === 'object' && obj[key] !== null) {
+      sanitizeObject(obj[key]);
+    }
+  }
+  return obj;
+};
+
+/**
+ * Prevent NoSQL operator injection ($gt, $ne, __proto__) in body/query/params.
+ */
+export const sanitizeInput = (req, res, next) => {
+  if (req.body && typeof req.body === 'object') sanitizeObject(req.body);
+  if (req.query && typeof req.query === 'object') sanitizeObject(req.query);
+  if (req.params && typeof req.params === 'object') sanitizeObject(req.params);
+  next();
+};
+
+/**
+ * Sliding-window in-memory rate limiter for auth & API endpoints.
+ */
+export const createRateLimiter = ({
+  windowMs = 15 * 60 * 1000,
+  max = 100,
+  message = 'Too many requests, please try again later.',
+  skipSuccessful = false,
+} = {}) => {
+  const hits = new Map();
+
+  // Periodic cleanup of stale buckets so memory stays flat
+  const cleanupTimer = setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of hits.entries()) {
+      if (entry.resetAt <= now) {
+        hits.delete(key);
+      }
+    }
+  }, Math.min(windowMs, 5 * 60 * 1000));
+  if (typeof cleanupTimer.unref === 'function') cleanupTimer.unref();
+
+  return (req, res, next) => {
+    const ip =
+      req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+      req.ip ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    const key = `${ip}:${req.baseUrl || ''}`;
+    const now = Date.now();
+
+    let bucket = hits.get(key);
+    if (!bucket || bucket.resetAt <= now) {
+      bucket = { count: 0, resetAt: now + windowMs };
+      hits.set(key, bucket);
+    }
+
+    bucket.count += 1;
+    const remaining = Math.max(0, max - bucket.count);
+    res.setHeader('X-RateLimit-Limit', String(max));
+    res.setHeader('X-RateLimit-Remaining', String(remaining));
+
+    if (bucket.count > max) {
+      return res.status(429).json({ message });
+    }
+
+    if (skipSuccessful) {
+      res.on('finish', () => {
+        if (res.statusCode < 400 && bucket.count > 0) {
+          bucket.count -= 1;
+        }
+      });
+    }
+
+    next();
+  };
+};
+
+export const authRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  message: 'Too many authentication attempts from this IP. Please try again after 15 minutes.',
+  skipSuccessful: true,
+});
+
+export const apiRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 300,
+  message: 'Too many requests from this IP. Please slow down and try again shortly.',
+});

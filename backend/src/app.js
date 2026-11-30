@@ -7,37 +7,54 @@ import publicRoutes from './routes/publicRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import memberRoutes from './routes/memberRoutes.js';
 import { notFound, errorHandler } from './middlewares/errorMiddleware.js';
+import {
+  cookieMiddleware,
+  securityHeaders,
+  sanitizeInput,
+  apiRateLimiter,
+} from './middlewares/securityMiddleware.js';
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
-// Allowed Origins for CORS
+// Allowed Origins for CORS (strictly allowlisted for credentialed HttpOnly cookies)
 const allowedOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:5174',
   'http://127.0.0.1:5174',
   'http://localhost:3000',
+  'http://127.0.0.1:3000',
   process.env.CLIENT_URL,
 ].filter(Boolean);
 
 const corsOptions = {
   origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (
+      !origin ||
+      allowedOrigins.includes(origin) ||
+      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
+    ) {
       return callback(null, true);
     }
-    return callback(null, true); // Dev-friendly fallback
+    return callback(new Error('CORS policy: Origin not permitted'));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
 };
 
-// Middlewares
+// Security & Parsing Middlewares
+app.use(securityHeaders);
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 
+app.use(cookieMiddleware);
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+app.use(sanitizeInput);
+app.use('/api', apiRateLimiter);
 
 if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));

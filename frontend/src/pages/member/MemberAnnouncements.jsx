@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import API from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import {
   Megaphone,
   Calendar,
@@ -16,35 +17,37 @@ const MemberAnnouncements = () => {
   const [activeCategory, setActiveCategory] = useState('All');
   const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    const fetchAnnouncements = async () => {
-      try {
-        const [annRes, notifRes] = await Promise.all([
-          API.get('/member/announcements'),
-          API.get('/member/notifications').catch(() => ({ data: [] })),
-        ]);
-        const annList = Array.isArray(annRes.data) ? annRes.data : [];
-        const notifList = Array.isArray(notifRes.data)
-          ? notifRes.data.map((n) => ({
-              _id: `notif-${n._id}`,
-              title: n.title,
-              content: n.message,
-              category: 'General Update',
-              priority: n.type === 'Alert' ? 'Urgent' : 'Important',
-              publishedAt: n.createdAt,
-            }))
-          : [];
-        setAnnouncements([...notifList, ...annList]);
-      } catch (err) {
-        console.error('Failed to load member announcements:', err);
-        setAnnouncements([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAnnouncements();
+  const fetchAnnouncements = useCallback(async () => {
+    try {
+      const [annRes, notifRes] = await Promise.all([
+        API.get('/member/announcements'),
+        API.get('/member/notifications').catch(() => ({ data: [] })),
+      ]);
+      const annList = Array.isArray(annRes.data) ? annRes.data : [];
+      const notifList = Array.isArray(notifRes.data)
+        ? notifRes.data.map((n) => ({
+            _id: `notif-${n._id}`,
+            title: n.title,
+            content: n.message,
+            category: 'General Update',
+            priority: n.type === 'Alert' ? 'Urgent' : 'Important',
+            publishedAt: n.createdAt,
+          }))
+        : [];
+      setAnnouncements([...notifList, ...annList]);
+    } catch (err) {
+      console.error('Failed to load member announcements:', err);
+      setAnnouncements([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchAnnouncements();
+  }, [fetchAnnouncements]);
+
+  useRealtimeRefresh(['announcements', 'notifications'], fetchAnnouncements);
 
   const categories = [
     { label: 'All', value: 'All' },

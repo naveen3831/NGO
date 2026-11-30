@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
 import API from '../services/api';
+import { useRealtimeRefresh } from './SocketContext';
 
 const AuthContext = createContext();
 
@@ -13,6 +14,27 @@ const checkAccountSuspended = (u, m, flag) => {
   );
 };
 
+const isAdminAccountRole = (role) => {
+  const lower = (role || '').toLowerCase();
+  return (
+    lower === 'admin' ||
+    lower === 'super admin' ||
+    lower === 'super_admin' ||
+    lower === 'staff coordinator' ||
+    lower === 'staff_coordinator' ||
+    lower === 'staff'
+  );
+};
+
+const sameJson = (a, b) => {
+  if (a === b) return true;
+  try {
+    return JSON.stringify(a || null) === JSON.stringify(b || null);
+  } catch {
+    return false;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [membership, setMembership] = useState(null);
@@ -22,17 +44,22 @@ export const AuthProvider = ({ children }) => {
 
   const syncFromMeResponse = useCallback((data) => {
     if (!data?.user) return;
-    setUser(data.user);
-    setMembership(data.membership || null);
-    localStorage.setItem('userInfo', JSON.stringify(data.user));
+    setUser((prev) => {
+      if (sameJson(prev, data.user)) return prev;
+      localStorage.setItem('userInfo', JSON.stringify(data.user));
+      return data.user;
+    });
+    setMembership((prev) => {
+      const next = data.membership || null;
+      return sameJson(prev, next) ? prev : next;
+    });
     const suspended = checkAccountSuspended(data.user, data.membership, data.isSuspended);
-    setSuspendedOverride(suspended);
-    setSuspendedReason(
-      suspended ? data.membership?.remarks || data.user.accessReason || '' : ''
-    );
+    setSuspendedOverride((prev) => (prev === suspended ? prev : suspended));
+    const nextReason = suspended ? data.membership?.remarks || data.user.accessReason || '' : '';
+    setSuspendedReason((prev) => (prev === nextReason ? prev : nextReason));
   }, []);
 
-  // Load stored credentials on boot
+  // Load stored credentials & validate HttpOnly cookie + MongoDB session on boot
   useEffect(() => {
     const initializeAuth = async () => {
       const storedToken = localStorage.getItem('token');
@@ -45,6 +72,12 @@ export const AuthProvider = ({ children }) => {
           syncFromMeResponse(data);
         } catch (err) {
           console.warn('Session expired or network issue:', err.message);
+          if (err.response?.status === 401) {
+            setUser(null);
+            setMembership(null);
+            setSuspendedOverride(false);
+            setSuspendedReason('');
+          }
         }
       }
       setLoading(false);
@@ -52,6 +85,18 @@ export const AuthProvider = ({ children }) => {
 
     initializeAuth();
   }, [syncFromMeResponse]);
+
+  // Listen for session-expired events from API interceptor
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setUser(null);
+      setMembership(null);
+      setSuspendedOverride(false);
+      setSuspendedReason('');
+    };
+    window.addEventListener('ngo:session-expired', handleSessionExpired);
+    return () => window.removeEventListener('ngo:session-expired', handleSessionExpired);
+  }, []);
 
   // Refresh profile & membership
   const refreshProfile = useCallback(async () => {
@@ -66,15 +111,15 @@ export const AuthProvider = ({ children }) => {
         setMembership(null);
         setSuspendedOverride(false);
         setSuspendedReason('');
-      } else {
-        console.error('Failed to refresh profile:', err);
       }
     }
   }, [syncFromMeResponse]);
 
-  // Keep active non-root sessions synced with real-time admin suspension / reactivation
+  // Keep member/volunteer sessions synced for suspension without disturbing Admin Dashboard state
   useEffect(() => {
-    if (!user || user.email === 'admin@gmail.com') return undefined;
+    if (!user || user.email === 'admin@gmail.com' || isAdminAccountRole(user.role)) {
+      return undefined;
+    }
 
     const handleSuspendedEvent = (e) => {
       setSuspendedOverride(true);
@@ -94,7 +139,7 @@ export const AuthProvider = ({ children }) => {
     window.addEventListener('focus', handleVisibilityOrFocus);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
-    const pollTimer = setInterval(refreshProfile, 5000);
+    const pollTimer = setInterval(refreshProfile, 8000);
 
     return () => {
       window.removeEventListener('ngo:account-suspended', handleSuspendedEvent);
@@ -102,9 +147,44 @@ export const AuthProvider = ({ children }) => {
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       clearInterval(pollTimer);
     };
-  }, [user?._id, user?.email, refreshProfile]);
+  }, [user?._id, user?.email, user?.role, refreshProfile]);
 
-  // Admin login handler
+  useRealtimeRefresh(['members', 'memberships', 'users', 'profile'], () => {
+    refreshProfile();
+  });
+
+  // Unified role-based login handler (auto-detects Admin, Volunteer, or Member)
+  const login = async (identifier, password) => {
+    try {
+      const { data } = await API.post('/auth/login', { identifier, password });
+      setUser(data);
+      setMembership(data.membership || null);
+      setSuspendedOverride(false);
+      setSuspendedReason('');
+      localStorage.setItem('userInfo', JSON.stringify(data));
+      localStorage.setItem('token', data.token);
+      return data;
+    } catch (err) {
+      if (err.response?.status !== 404) {
+        throw err;
+      }
+
+      // Fallback if older backend instance hasn't been restarted yet
+      const lower = identifier.trim().toLowerCase();
+      if (lower === 'admin' || lower === 'admin@gmail.com') {
+        return adminLogin(lower === 'admin' ? 'admin@gmail.com' : identifier.trim(), password);
+      }
+
+      try {
+        return await memberLogin(identifier, password);
+      } catch (memberErr) {
+        if (memberErr.response?.status === 403) throw memberErr;
+        return adminLogin(identifier, password);
+      }
+    }
+  };
+
+  // Admin login handler (sets HttpOnly JWT + MongoDB session cookies)
   const adminLogin = async (email, password) => {
     const { data } = await API.post('/auth/admin/login', { email, password });
     setUser(data);
@@ -115,9 +195,13 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
-  // Member login handler (supports Email, Member ID, or Phone)
-  const memberLogin = async (identifier, password) => {
-    const { data } = await API.post('/auth/member/login', { identifier, password });
+  // Member/Volunteer login handler (sets HttpOnly JWT + MongoDB session cookies)
+  const memberLogin = async (identifier, password, role = '') => {
+    const { data } = await API.post('/auth/member/login', {
+      identifier,
+      password,
+      ...(role ? { role } : {}),
+    });
     setUser(data);
     setMembership(data.membership || null);
     setSuspendedOverride(false);
@@ -144,8 +228,9 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
-  // Logout
+  // Logout (revokes server-side MongoDB session & clears HttpOnly cookies)
   const logout = () => {
+    API.post('/auth/logout').catch(() => {});
     setUser(null);
     setMembership(null);
     setSuspendedOverride(false);
@@ -164,11 +249,13 @@ export const AuthProvider = ({ children }) => {
         isSuspended,
         suspendedReason,
         isAdmin: Boolean(
+          user && !isSuspended && isAdminAccountRole(user.role)
+        ),
+        isVolunteer: Boolean(
           user &&
-          !isSuspended &&
-          (user.role?.toLowerCase() === 'admin' ||
-            user.role?.toLowerCase() === 'super admin' ||
-            user.role?.toLowerCase() === 'super_admin')
+          ['volunteer', 'general volunteer', 'general_volunteer'].includes(
+            user.role?.toLowerCase()
+          )
         ),
         isMember: Boolean(
           user &&
@@ -177,6 +264,7 @@ export const AuthProvider = ({ children }) => {
           )
         ),
         loading,
+        login,
         adminLogin,
         memberLogin,
         registerMember,

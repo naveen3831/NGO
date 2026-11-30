@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import API from '../services/api';
+import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
 import announceStreamNewsImg from '../assets/announce-stream-news.jpg';
+import { enhanceCloudinaryUrl } from '../utils/imageUtils';
 import { ArrowLeft, Calendar, Megaphone, ShieldCheck } from 'lucide-react';
 
 const fallbackCircularsById = {
@@ -66,24 +68,27 @@ const AnnouncementDetails = () => {
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchItem = async () => {
-      if (fallbackCircularsById[id]) {
-        setItem(fallbackCircularsById[id]);
-        setLoading(false);
-        return;
-      }
-      try {
-        const res = await API.get(`/public/announcements/${id}`);
-        setItem(res.data);
-      } catch (err) {
-        setItem(fallbackCircularsById['circ-1']);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchItem();
+  const fetchItem = useCallback(async () => {
+    if (fallbackCircularsById[id]) {
+      setItem(fallbackCircularsById[id]);
+      setLoading(false);
+      return;
+    }
+    try {
+      const res = await API.get(`/public/announcements/${id}`);
+      setItem(res.data);
+    } catch (err) {
+      setItem(fallbackCircularsById['circ-1']);
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    fetchItem();
+  }, [fetchItem]);
+
+  useRealtimeRefresh('announcements', fetchItem);
 
   if (loading) {
     return (
@@ -96,6 +101,7 @@ const AnnouncementDetails = () => {
   return (
     <div className="clean-page-wrapper" style={{ background: '#ffffff' }}>
       <HeroBanner
+        bannerKey="announcements"
         title="Announcements"
         subtitle="Official Circulars & Updates from River Godavari Conservation"
       />
@@ -108,31 +114,37 @@ const AnnouncementDetails = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.45rem',
+              background: '#f8fafc',
               color: '#064e3b',
-              fontWeight: 600,
+              border: '1px solid #e2e8f0',
+              borderRadius: '9999px',
+              padding: '0.4rem 0.95rem',
+              fontSize: '0.84rem',
+              fontWeight: 700,
               textDecoration: 'none',
-              marginBottom: '1.5rem',
+              marginBottom: '1.25rem',
             }}
           >
             <ArrowLeft size={16} />
-            <span>Back to All Announcements</span>
+            <span>Back to Announcements</span>
           </Link>
 
           <article className="clean-content-box">
-            <div style={{ borderRadius: '14px', overflow: 'hidden', marginBottom: '1.5rem' }}>
+            <div style={{ borderRadius: '12px', overflow: 'hidden', marginBottom: '1.25rem', border: '1px solid #e2e8f0' }}>
               <img
-                src={announceStreamNewsImg}
+                src={enhanceCloudinaryUrl(item?.image || item?.imageUrl || announceStreamNewsImg, 1200)}
                 alt={item?.title}
-                style={{ width: '100%', height: '260px', objectFit: 'cover', display: 'block' }}
+                className="eco-detail-cover-img"
+                style={{ width: '100%', height: '280px', objectFit: 'cover', display: 'block' }}
               />
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', alignItems: 'center', marginBottom: '0.85rem' }}>
               <span className="clean-badge">
                 <Megaphone size={13} style={{ marginRight: '4px' }} />
                 {item?.category || 'Official Notice'}
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#64748b', fontSize: '0.88rem' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#64748b', fontSize: '0.84rem' }}>
                 <Calendar size={14} />
                 {new Date(item?.publishedAt || item?.createdAt || Date.now()).toLocaleDateString('en-US', {
                   month: 'long',
@@ -142,11 +154,11 @@ const AnnouncementDetails = () => {
               </span>
             </div>
 
-            <h1 style={{ fontSize: 'clamp(1.5rem, 2.6vw, 2.1rem)', color: '#064e3b', marginBottom: '1rem' }}>
+            <h1 className="eco-detail-title" style={{ fontSize: 'clamp(1.45rem, 2.6vw, 2.05rem)', color: '#064e3b', marginBottom: '0.85rem' }}>
               {item?.title}
             </h1>
 
-            <p style={{ fontSize: '1.02rem', lineHeight: 1.8, color: '#173D2B', whiteSpace: 'pre-line' }}>
+            <p className="eco-detail-body-text" style={{ fontSize: '1rem', lineHeight: 1.75, color: '#334155', whiteSpace: 'pre-line' }}>
               {item?.content || item?.message}
             </p>
 

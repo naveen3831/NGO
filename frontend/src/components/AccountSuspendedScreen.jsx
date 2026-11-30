@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Ban, Mail, Phone, ShieldAlert, LogOut, ArrowLeft } from 'lucide-react';
 import API from '../services/api';
+import { useRealtimeRefresh } from '../context/SocketContext';
 
 const AccountSuspendedScreen = ({
   reason = '',
@@ -14,7 +15,7 @@ const AccountSuspendedScreen = ({
     orgName: 'Godhavari Nadhi Paryavarana Parishubratha',
   });
 
-  useEffect(() => {
+  const fetchAdminContact = useCallback(() => {
     API.get('/public/content')
       .then((res) => {
         if (res.data) {
@@ -27,6 +28,12 @@ const AccountSuspendedScreen = ({
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    fetchAdminContact();
+  }, [fetchAdminContact]);
+
+  useRealtimeRefresh('website', fetchAdminContact);
 
   return (
     <div

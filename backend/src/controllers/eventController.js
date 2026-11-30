@@ -1,5 +1,6 @@
 import Event from '../models/Event.js';
 import { resolveCloudinaryImage } from '../utils/cloudinaryService.js';
+import { emitRealtimeUpdate } from '../utils/socket.js';
 
 // @desc    Get all public events & cleanliness drives
 // @route   GET /api/v1/public/events
@@ -106,6 +107,7 @@ export const createEvent = async (req, res, next) => {
       createdBy: req.user._id,
     });
 
+    emitRealtimeUpdate('events', 'created', event._id);
     res.status(201).json(event);
   } catch (error) {
     next(error);
@@ -132,6 +134,7 @@ export const updateEvent = async (req, res, next) => {
     Object.assign(event, nextPayload);
     const updatedEvent = await event.save();
 
+    emitRealtimeUpdate('events', 'updated', updatedEvent._id);
     res.json(updatedEvent);
   } catch (error) {
     next(error);
@@ -149,6 +152,7 @@ export const deleteEvent = async (req, res, next) => {
     }
 
     await Event.findByIdAndDelete(req.params.id);
+    emitRealtimeUpdate('events', 'deleted', req.params.id);
     res.json({ message: 'Event successfully removed' });
   } catch (error) {
     next(error);
@@ -214,6 +218,7 @@ export const enrollInEvent = async (req, res, next) => {
     });
     await event.save();
 
+    emitRealtimeUpdate('events', 'updated', event._id);
     res.status(201).json({
       message: 'Volunteer request sent to Admin for approval.',
       status: 'Pending',
@@ -255,6 +260,7 @@ export const reviewVolunteerRequest = async (req, res, next) => {
     }
 
     await event.save();
+    emitRealtimeUpdate('events', 'updated', event._id);
     res.json({
       message: status === 'Confirmed' ? 'Volunteer confirmed!' : 'Volunteer request declined.',
       event,
@@ -293,6 +299,7 @@ export const joinEventPublic = async (req, res, next) => {
     });
     await event.save();
 
+    emitRealtimeUpdate('events', 'updated', event._id);
     res.status(201).json({
       message: 'Your join request has been sent to the Admin Dashboard for approval!',
       event,

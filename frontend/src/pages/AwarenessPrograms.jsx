@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import PreFooterCTA from '../components/PreFooterCTA';
 import awareHeroShowcaseImg from '../assets/aware-hero-showcase.jpg';
 import awarePillarSchoolsImg from '../assets/aware-pillar-schools.jpg';
 import awarePillarWorkshopsImg from '../assets/aware-pillar-workshops.jpg';
@@ -651,75 +652,15 @@ const AwarenessPrograms = () => {
       </section>
 
       {/* 5. CALL TO ACTION BANNER */}
-      <section style={{
-        background: '#064e3b',
-        color: '#ffffff',
-        padding: '4.5rem 1.5rem',
-        textAlign: 'center'
-      }}>
-        <div style={{ maxWidth: '780px', margin: '0 auto' }}>
-          <span style={{
-            display: 'inline-block',
-            background: 'rgba(255, 255, 255, 0.15)',
-            border: '1px solid rgba(255, 255, 255, 0.25)',
-            padding: '4px 14px',
-            borderRadius: '999px',
-            fontSize: '0.78rem',
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            color: '#86efac',
-            marginBottom: '1rem'
-          }}>
-            COLLABORATE FOR CONSERVATION
-          </span>
-
-          <h2 style={{ fontSize: 'clamp(1.85rem, 3.2vw, 2.5rem)', fontWeight: 800, margin: '0 0 1rem', lineHeight: 1.25 }}>
-            Bring Environmental Education to Your Neighborhood or Institution
-          </h2>
-
-          <p style={{ fontSize: '1.02rem', color: '#ecfdf5', lineHeight: 1.7, margin: '0 0 2rem', opacity: 0.95 }}>
-            Partner with us to host a free school drive, community floral composting workshop, or ghat street play.
-          </p>
-
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <Link
-              to="/contact"
-              style={{
-                background: '#ffffff',
-                color: '#064e3b',
-                padding: '0.85rem 2rem',
-                borderRadius: '10px',
-                fontWeight: 700,
-                fontSize: '0.98rem',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
-              }}
-            >
-              <span>Request a Program Session</span>
-              <ArrowRight size={16} />
-            </Link>
-            <Link
-              to="/register"
-              style={{
-                background: 'transparent',
-                color: '#ffffff',
-                border: '1px solid rgba(255, 255, 255, 0.35)',
-                padding: '0.85rem 1.75rem',
-                borderRadius: '10px',
-                fontWeight: 600,
-                fontSize: '0.98rem',
-                textDecoration: 'none'
-              }}
-            >
-              Join as Youth Volunteer
-            </Link>
-          </div>
-        </div>
-      </section>
+      <PreFooterCTA
+        badge="COLLABORATE FOR CONSERVATION"
+        title="Bring Environmental Education to Your Neighborhood or Institution"
+        subtitle="Partner with us to host a free school drive, community floral composting workshop, or ghat street play."
+        primaryLabel="Request a Program Session"
+        primaryTo="/contact"
+        secondaryLabel="Join as Youth Volunteer"
+        secondaryTo="/register/volunteer"
+      />
 
     </div>
   );

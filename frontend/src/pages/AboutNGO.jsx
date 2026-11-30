@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import heroGodavariBannerImg from '../assets/hero-godavari-banner.jpg';
+import HeroBanner from '../components/HeroBanner';
+import PreFooterCTA from '../components/PreFooterCTA';
+import { getPublicWebsiteContent } from '../utils/siteContentCache';
 import heroPlantImg from '../assets/hero-plant.jpg';
 import godavariCleanupImg from '../assets/godavari-cleanup.jpg';
 import godavariMissionHeroImg from '../assets/godavari-mission-hero.jpg';
@@ -105,42 +107,23 @@ const photoHighlights = [
 ];
 
 const AboutNGO = () => {
+  const [siteContent, setSiteContent] = useState(null);
+
+  useEffect(() => {
+    getPublicWebsiteContent()
+      .then((data) => setSiteContent(data))
+      .catch(() => {});
+  }, []);
+
   return (
     <div className="clean-page-wrapper" style={{ minHeight: '100vh', background: '#ffffff', color: '#1e293b' }}>
       
-      {/* 1. ABOUT US HERO BANNER (Matches Reference Design) */}
-      <section className="eco-hero-master-section">
-        <div className="eco-hero-canvas-wrapper">
-          <div className="eco-hero-canvas-inner eco-subpage-hero-inner">
-            <img
-              src={heroGodavariBannerImg}
-              alt="About Us - Together for a Cleaner and Greener Godavari"
-              className="eco-hero-panorama-img"
-              loading="eager"
-            />
-            <div className="eco-subpage-hero-scrim" aria-hidden="true" />
-
-            <div className="eco-subpage-hero-overlay">
-              <h1 className="eco-subpage-hero-title">About Us</h1>
-              <p className="eco-subpage-hero-subtitle">
-                Together for a Cleaner and Greener Godavari
-              </p>
-            </div>
-
-            <svg
-              className="eco-hero-bottom-curve"
-              viewBox="0 0 1440 48"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M0,12 Q720,48 1440,12 L1440,48 L0,48 Z"
-                fill="#ffffff"
-              />
-            </svg>
-          </div>
-        </div>
-      </section>
+      {/* 1. ABOUT US HERO BANNER */}
+      <HeroBanner
+        bannerKey="about"
+        title="About Us"
+        subtitle="Our Heritage, Community Mission & River Stewardship"
+      />
 
       {/* 1B. OUR ORGANIZATION + MISSION / VISION ROW */}
       <section className="eco-about-intro-section">
@@ -159,8 +142,7 @@ const AboutNGO = () => {
             <div className="eco-about-intro-copy">
               <h2 className="eco-about-intro-heading">Our Organization</h2>
               <p className="eco-about-intro-text">
-                Godhavari Nadhi Paryavarana Parishubratha is dedicated to protecting the environment
-                and preserving the Godavari River for future generations.
+                {siteContent?.tagline || 'Godhavari Nadhi Paryavarana Parishubratha is dedicated to protecting the environment and preserving the Godavari River for future generations.'}
               </p>
               <a href="#conviction" className="btn-eco-about-learn">
                 <span>Learn More</span>
@@ -716,80 +698,17 @@ const AboutNGO = () => {
         </div>
       </section>
 
-      {/* 7. PROFESSIONAL JOIN INITIATIVE CTA */}
-      <section style={{ padding: '5rem 1.5rem', background: 'var(--footer-secondary, #006B3C)', color: 'var(--footer-heading, #FFFFFF)', borderBottom: '1px solid var(--footer-border, #38845C)' }}>
-        <div style={{ maxWidth: '860px', margin: '0 auto', textAlign: 'center' }}>
-          
-          <span style={{
-            display: 'inline-block',
-            background: 'rgba(255, 255, 255, 0.12)',
-            border: '1px solid rgba(255, 255, 255, 0.25)',
-            color: '#86efac',
-            fontSize: '0.78rem',
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            padding: '0.35rem 1rem',
-            borderRadius: '999px',
-            marginBottom: '1rem',
-            textTransform: 'uppercase'
-          }}>
-            BE PART OF THE CHANGE
-          </span>
-
-          <h2 style={{ fontSize: 'clamp(2rem, 3.5vw, 2.75rem)', fontWeight: 800, margin: '0 0 1rem', color: '#ffffff', letterSpacing: '-0.02em' }}>
-            Join Our Initiative
-          </h2>
-
-          <p style={{ fontSize: '1.1rem', color: '#d1fae5', lineHeight: 1.75, maxWidth: '660px', margin: '0 auto 1.25rem' }}>
-            Let us work together to promote cleanliness, protect our environment and create awareness among future generations.
-          </p>
-
-          <p style={{ fontSize: '1.2rem', fontWeight: 700, color: '#86efac', margin: '0 auto 2.5rem' }}>
-            Together for a Cleaner Environment. Together for a Better Future.
-          </p>
-
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <Link
-              to="/register"
-              className="btn btn-primary btn-lg"
-              style={{
-                backgroundColor: '#ffffff',
-                color: '#064e3b',
-                fontWeight: 700,
-                border: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.9rem 2rem',
-                borderRadius: '8px',
-                boxShadow: '0 4px 14px rgba(0,0,0,0.15)'
-              }}
-            >
-              <span>Join Our Mission</span>
-              <ArrowRight size={18} />
-            </Link>
-
-            <Link
-              to="/activities"
-              className="btn btn-outline btn-lg"
-              style={{
-                backgroundColor: 'transparent',
-                borderColor: 'rgba(255,255,255,0.4)',
-                color: '#ffffff',
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.9rem 2rem',
-                borderRadius: '8px'
-              }}
-            >
-              <span>Explore Our Activities</span>
-            </Link>
-          </div>
-
-        </div>
-      </section>
+      {/* 7. LIGHT-THEME JOIN INITIATIVE CTA */}
+      <PreFooterCTA
+        badge="BE PART OF THE CHANGE"
+        title="Join Our Initiative"
+        subtitle="Let us work together to promote cleanliness, protect our environment and create awareness among future generations."
+        tagline="Together for a Cleaner Environment. Together for a Better Future."
+        primaryLabel="Join Our Mission"
+        primaryTo="/register/volunteer"
+        secondaryLabel="Explore Our Activities"
+        secondaryTo="/activities"
+      />
 
     </div>
   );

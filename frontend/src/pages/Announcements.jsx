@@ -1,17 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import API from '../services/api';
+import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
+import PreFooterCTA from '../components/PreFooterCTA';
+import { enhanceCloudinaryUrl } from '../utils/imageUtils';
 import announceStreamNewsImg from '../assets/announce-stream-news.jpg';
 import eventsScheduleCleanImg from '../assets/events-schedule-clean.jpg';
 import heroPlantImg from '../assets/hero-plant.jpg';
-import { ArrowRight, ArrowLeft } from 'lucide-react';
+import {
+  ArrowRight,
+  Calendar,
+  Search,
+  Sparkles,
+  X,
+} from 'lucide-react';
 
 const curatedAnnouncements = [
   {
     _id: 'ann-world-env',
     title: 'World Environment Day Celebrations',
-    summary: 'Join us for a greener tomorrow...',
+    summary:
+      'Join citizens, students, and riverfront volunteers across Rajahmundry ghats for a morning pledge, biodiversity walk, and zero-plastic awareness campaign.',
+    category: 'Event Notice',
+    priority: 'Important',
     publishedAt: '2025-06-05T09:00:00.000Z',
     dateLabel: '05 Jun 2025',
     image: announceStreamNewsImg,
@@ -19,7 +31,10 @@ const curatedAnnouncements = [
   {
     _id: 'ann-river-clean',
     title: 'River Cleaning Drive Success',
-    summary: 'A big thank you to all volunteers...',
+    summary:
+      'A heartfelt thank you to every volunteer who helped clear silt, single-use plastics, and floral waste along Pushkar and Kotilingala ghats.',
+    category: 'Drive Report',
+    priority: 'Normal',
     publishedAt: '2025-05-25T09:00:00.000Z',
     dateLabel: '25 May 2025',
     image: eventsScheduleCleanImg,
@@ -27,160 +42,274 @@ const curatedAnnouncements = [
   {
     _id: 'ann-tree-plant',
     title: 'Tree Plantation Program',
-    summary: "Let's plant more trees...",
+    summary:
+      'Together with local schools and nature clubs, we are planting native shade and riparian saplings along the Godavari flood bunds this season.',
+    category: 'Plantation',
+    priority: 'Normal',
     publishedAt: '2025-05-15T09:00:00.000Z',
     dateLabel: '15 May 2025',
     image: heroPlantImg,
   },
 ];
 
-const Announcements = () => {
-  const navigate = useNavigate();
-  const [announcements, setAnnouncements] = useState(curatedAnnouncements);
-
-  useEffect(() => {
-    const fetchAnnouncements = async () => {
-      try {
-        const { data } = await API.get('/public/announcements');
-        const list = Array.isArray(data)
-          ? data
-          : Array.isArray(data?.announcements)
-          ? data.announcements
-          : [];
-        if (list.length > 0) {
-          const enriched = list.map((item, idx) => ({
-            ...item,
-            summary:
-              (item.content || item.message || '').slice(0, 85) +
-              ((item.content || item.message || '').length > 85 ? '...' : ''),
-            image:
-              item.image ||
-              item.imageUrl ||
-              [announceStreamNewsImg, eventsScheduleCleanImg, heroPlantImg][idx % 3],
-          }));
-          setAnnouncements([...enriched, ...curatedAnnouncements]);
-        }
-      } catch (err) {
-        setAnnouncements(curatedAnnouncements);
-      }
+const getCategoryBadgeStyle = (category = '') => {
+  const normalized = category.toLowerCase();
+  if (normalized.includes('alert') || normalized.includes('clean')) {
+    return {
+      bg: '#ecfdf5',
+      color: '#047857',
+      border: '#a7f3d0',
     };
-    fetchAnnouncements();
+  }
+  if (normalized.includes('event') || normalized.includes('notice')) {
+    return {
+      bg: '#eff6ff',
+      color: '#1d4ed8',
+      border: '#bfdbfe',
+    };
+  }
+  if (normalized.includes('plant')) {
+    return {
+      bg: '#f0fdf4',
+      color: '#15803d',
+      border: '#bbf7d0',
+    };
+  }
+  return {
+    bg: '#f8fafc',
+    color: '#334155',
+    border: '#e2e8f0',
+  };
+};
+
+const Announcements = () => {
+  const [announcements, setAnnouncements] = useState(curatedAnnouncements);
+  const [activeCategory, setActiveCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const fetchAnnouncements = useCallback(async () => {
+    try {
+      const { data } = await API.get('/public/announcements');
+      const list = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.announcements)
+        ? data.announcements
+        : [];
+      if (Array.isArray(list)) {
+        const enriched = list.map((item, idx) => ({
+          ...item,
+          summary: (item.summary || item.content || item.message || '').trim(),
+          category: item.category || 'Official Notice',
+          priority: item.priority || 'Normal',
+          image:
+            item.image ||
+            item.imageUrl ||
+            [announceStreamNewsImg, eventsScheduleCleanImg, heroPlantImg][idx % 3],
+        }));
+        setAnnouncements(enriched);
+      }
+    } catch (err) {
+      setAnnouncements(curatedAnnouncements);
+    }
   }, []);
 
+  useEffect(() => {
+    fetchAnnouncements();
+  }, [fetchAnnouncements]);
+
+  useRealtimeRefresh('announcements', fetchAnnouncements);
+
+  const categories = useMemo(() => {
+    const unique = Array.from(
+      new Set(
+        announcements
+          .map((item) => (item.category || '').trim())
+          .filter(Boolean)
+      )
+    );
+    return ['All', ...unique];
+  }, [announcements]);
+
+  const filteredAnnouncements = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return announcements.filter((item) => {
+      const cat = (item.category || 'Official Notice').trim();
+      const matchesCat = activeCategory === 'All' || cat === activeCategory;
+      if (!matchesCat) return false;
+      if (!q) return true;
+      const haystack = `${item.title || ''} ${item.summary || ''} ${item.content || ''} ${cat}`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [announcements, activeCategory, searchQuery]);
+
   return (
-    <div className="clean-page-wrapper" style={{ minHeight: '100vh', background: '#ffffff', color: '#1e293b' }}>
-      {/* 1. ANNOUNCEMENTS HERO BANNER (Matches Reference Design) */}
+    <div
+      className="clean-page-wrapper"
+      style={{
+        minHeight: '100vh',
+        background: 'linear-gradient(180deg, #f8faf9 0%, #ffffff 280px, #ffffff 100%)',
+        color: '#1e293b',
+      }}
+    >
+      {/* 1. ANNOUNCEMENTS HERO BANNER */}
       <HeroBanner
+        bannerKey="announcements"
         title="Announcements"
-        subtitle="Stay Informed with Our Latest Updates"
+        subtitle="Official Circulars, Riverfront Alerts & Community Updates"
       />
 
-      {/* 2. HORIZONTAL ANNOUNCEMENT ROWS */}
+      {/* 2. EDITORIAL TOOLBAR + ANNOUNCEMENTS FEED */}
       <section className="eco-ref-announcements-section">
         <div className="container" style={{ maxWidth: '1080px' }}>
-          <button
-            type="button"
-            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              background: '#f0fdf4',
-              color: '#006B3C',
-              border: '1px solid #bbf7d0',
-              borderRadius: '9999px',
-              padding: '0.4rem 0.95rem',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              marginBottom: '1rem',
-            }}
-          >
-            <ArrowLeft size={15} />
-            <span>Back</span>
-          </button>
-
-          <div className="eco-ref-announcements-list">
-            {announcements.map((item) => {
-              const dateText =
-                item.dateLabel ||
-                new Date(item.publishedAt || item.createdAt || Date.now()).toLocaleDateString('en-GB', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                });
-
-              return (
-                <div key={item._id} className="eco-ref-announcement-row">
-                  <div className="eco-ref-announcement-thumb-wrap">
-                    <img
-                      src={item.image || announceStreamNewsImg}
-                      alt={item.title}
-                      className="eco-ref-announcement-thumb"
-                      loading="lazy"
-                    />
-                  </div>
-
-                  <div className="eco-ref-announcement-info">
-                    <h3 className="eco-ref-announcement-title">{item.title}</h3>
-                    <p className="eco-ref-announcement-desc">
-                      {item.summary || item.content || item.message}
-                    </p>
-                  </div>
-
-                  <div className="eco-ref-announcement-date">{dateText}</div>
-
-                  <Link
-                    to={`/announcements/${item._id}`}
-                    className="eco-ref-announcement-btn"
+          {/* Simple & Clean Filter Bar */}
+          <div className="eco-announcements-toolbar">
+            {categories.length > 1 && (
+              <div className="eco-announcements-filter-pills" role="tablist" aria-label="Announcement categories">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeCategory === cat}
+                    onClick={() => setActiveCategory(cat)}
+                    className={`eco-ref-filter-pill eco-toolbar-pill ${
+                      activeCategory === cat ? 'active' : ''
+                    }`}
                   >
-                    <span>Read More</span>
-                    <ArrowRight size={15} />
-                  </Link>
-                </div>
-              );
-            })}
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="eco-announcements-search-wrap">
+              <Search size={15} className="eco-announcements-search-icon" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search announcements..."
+                className="eco-announcements-search-input"
+                aria-label="Search announcements"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="eco-announcements-search-clear"
+                  aria-label="Clear search"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
           </div>
+
+          {/* Horizontal Editorial Announcement Cards */}
+          {filteredAnnouncements.length === 0 ? (
+            <div className="eco-announcements-empty">
+              <Sparkles size={28} color="#047857" />
+              <h3>No matching announcements</h3>
+              <p>Try clearing your search keyword or switching back to all updates.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveCategory('All');
+                  setSearchQuery('');
+                }}
+                className="eco-ref-announcement-btn"
+                style={{ border: 'none', cursor: 'pointer' }}
+              >
+                Show All Updates
+              </button>
+            </div>
+          ) : (
+            <div className="eco-ref-announcements-list">
+              {filteredAnnouncements.map((item) => {
+                const dateText =
+                  item.dateLabel ||
+                  new Date(item.publishedAt || item.createdAt || Date.now()).toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                  });
+
+                const categoryLabel = (item.category || 'Official Notice').trim();
+                const badgeStyle = getCategoryBadgeStyle(categoryLabel);
+                const isUrgent =
+                  String(item.priority || '').toLowerCase() === 'urgent' ||
+                  String(item.priority || '').toLowerCase() === 'high';
+
+                return (
+                  <article
+                    key={item._id}
+                    className="eco-ref-announcement-row"
+                  >
+                    <div className="eco-ref-announcement-thumb-wrap">
+                      <img
+                        src={enhanceCloudinaryUrl(item.image || announceStreamNewsImg, 800)}
+                        alt={item.title}
+                        className="eco-ref-announcement-thumb"
+                        loading="lazy"
+                      />
+                    </div>
+
+                    <div className="eco-ref-announcement-info">
+                      <div className="eco-announcement-meta-row">
+                        <span
+                          className="eco-announcement-cat-badge"
+                          style={{
+                            backgroundColor: badgeStyle.bg,
+                            color: badgeStyle.color,
+                            borderColor: badgeStyle.border,
+                          }}
+                        >
+                          {categoryLabel}
+                        </span>
+                        {isUrgent && (
+                          <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#b91c1c', letterSpacing: '0.03em' }}>
+                            &bull; Priority
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="eco-ref-announcement-title">{item.title}</h3>
+                      <p className="eco-ref-announcement-desc">
+                        {item.summary || item.content || item.message}
+                      </p>
+                    </div>
+
+                    <div className="eco-ref-announcement-actions-col">
+                      <div className="eco-ref-announcement-date">
+                        <Calendar size={13} className="eco-date-icon" />
+                        <span>{dateText}</span>
+                      </div>
+
+                      <Link
+                        to={`/announcements/${item._id}`}
+                        className="eco-ref-announcement-btn"
+                      >
+                        <span>Read Notice</span>
+                        <ArrowRight size={14} className="eco-btn-arrow" />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* 3. STAY CONNECTED CTA BANNER */}
-      <section
-        style={{
-          background: 'var(--footer-secondary, #006B3C)',
-          color: 'var(--footer-heading, #FFFFFF)',
-          padding: '4rem 1.5rem',
-          textAlign: 'center',
-          borderBottom: '1px solid var(--footer-border, #38845C)',
-        }}
-      >
-        <div style={{ maxWidth: '780px', margin: '0 auto' }}>
-          <h2 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.35rem)', fontWeight: 800, margin: '0 0 0.85rem' }}>
-            Want Direct Alerts for River Conservation Drives?
-          </h2>
-          <p style={{ fontSize: '1rem', color: '#f0fdf4', lineHeight: 1.7, margin: '0 0 1.75rem' }}>
-            Join Godhavari Nadhi Paryavarana Parishubratha as a volunteer member to receive official circulars and drive schedules.
-          </p>
-          <Link
-            to="/register"
-            style={{
-              background: '#ffffff',
-              color: '#1e6e14',
-              padding: '0.8rem 1.85rem',
-              borderRadius: '9999px',
-              fontWeight: 700,
-              fontSize: '0.95rem',
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}
-          >
-            <span>Join Our Mission</span>
-            <ArrowRight size={16} />
-          </Link>
-        </div>
-      </section>
+      <PreFooterCTA
+        badge="STAY ENGAGED"
+        title="Join Our Riverfront Initiatives"
+        subtitle="Participate in upcoming weekend ghat cleanups, tree plantations, and awareness drives announced above."
+        primaryLabel="Register Free as Volunteer"
+        primaryTo="/register/volunteer"
+        secondaryLabel="Contact Our Coordinators"
+        secondaryTo="/contact"
+      />
     </div>
   );
 };

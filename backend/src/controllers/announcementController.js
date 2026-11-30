@@ -1,5 +1,6 @@
 import Announcement from '../models/Announcement.js';
 import { resolveCloudinaryImage } from '../utils/cloudinaryService.js';
+import { emitRealtimeUpdate } from '../utils/socket.js';
 
 // @desc    Get public announcements
 // @route   GET /api/v1/public/announcements
@@ -53,6 +54,7 @@ export const createMemberAnnouncement = async (req, res, next) => {
     });
 
     await announcement.populate('createdBy', 'name designation');
+    emitRealtimeUpdate('announcements', 'created', announcement._id);
     res.status(201).json(announcement);
   } catch (error) {
     next(error);
@@ -100,6 +102,7 @@ export const createAnnouncement = async (req, res, next) => {
       createdBy: req.user._id,
     });
 
+    emitRealtimeUpdate('announcements', 'created', announcement._id);
     res.status(201).json(announcement);
   } catch (error) {
     next(error);
@@ -135,6 +138,7 @@ export const updateAnnouncement = async (req, res, next) => {
     Object.assign(announcement, nextPayload);
     const updatedAnnouncement = await announcement.save();
 
+    emitRealtimeUpdate('announcements', 'updated', updatedAnnouncement._id);
     res.json(updatedAnnouncement);
   } catch (error) {
     next(error);
@@ -152,6 +156,7 @@ export const deleteAnnouncement = async (req, res, next) => {
     }
 
     await Announcement.findByIdAndDelete(req.params.id);
+    emitRealtimeUpdate('announcements', 'deleted', req.params.id);
     res.json({ message: 'Announcement successfully removed' });
   } catch (error) {
     next(error);

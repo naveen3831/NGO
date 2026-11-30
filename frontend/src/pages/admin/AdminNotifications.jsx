@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import {
   Bell,
   Send,
@@ -68,6 +69,10 @@ const AdminNotifications = () => {
     window.addEventListener('ngo-admin-realtime', handleRealtime);
     return () => window.removeEventListener('ngo-admin-realtime', handleRealtime);
   }, []);
+
+  useRealtimeRefresh(['notifications', 'members'], () => {
+    fetchAllNotifications({ silent: true });
+  });
 
   const handleMarkInboxRead = async (notif, goToMembers = false) => {
     if (!notif.isRead) {

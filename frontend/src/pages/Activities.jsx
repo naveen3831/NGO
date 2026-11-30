@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../services/api';
+import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
+import PreFooterCTA from '../components/PreFooterCTA';
 import heroPlantImg from '../assets/hero-plant.jpg';
 import actHeroShowcaseImg from '../assets/act-hero-showcase.jpg';
 import actPillarCleanlinessImg from '../assets/act-pillar-cleanliness.jpg';
@@ -130,22 +132,24 @@ const Activities = () => {
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState('All');
 
-  useEffect(() => {
-    const fetchActivities = async () => {
-      try {
-        const { data } = await API.get('/public/events');
-        const validEvents = Array.isArray(data) ? data : Array.isArray(data?.events) ? data.events : [];
-        setEvents(validEvents.length > 0 ? validEvents : fallbackEvents);
-      } catch (err) {
-        console.warn('Using curated scheduled activities fallback:', err);
-        setEvents(fallbackEvents);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchActivities();
+  const fetchActivities = useCallback(async () => {
+    try {
+      const { data } = await API.get('/public/events');
+      const validEvents = Array.isArray(data) ? data : Array.isArray(data?.events) ? data.events : [];
+      setEvents(validEvents.length > 0 ? validEvents : fallbackEvents);
+    } catch (err) {
+      console.warn('Using curated scheduled activities fallback:', err);
+      setEvents(fallbackEvents);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchActivities();
+  }, [fetchActivities]);
+
+  useRealtimeRefresh('events', fetchActivities);
 
   const categories = ['All', 'Cleanliness Drive', 'Tree Plantation', 'River Conservation', 'Community Program'];
 
@@ -157,8 +161,9 @@ const Activities = () => {
   return (
     <div className="clean-page-wrapper" style={{ minHeight: '100vh', background: '#ffffff', color: '#1e293b' }}>
       
-      {/* 1. ACTIVITIES HERO BANNER (Matches Reference Design) */}
+      {/* 1. ACTIVITIES HERO BANNER */}
       <HeroBanner
+        bannerKey="initiatives"
         title="Our Activities"
         subtitle="Together for a Cleaner and Greener Godavari"
       />
@@ -468,77 +473,15 @@ const Activities = () => {
       </section>
 
       {/* 4. CALL TO ACTION BANNER */}
-      <section style={{ padding: '4.5rem 1.5rem', background: 'var(--footer-secondary, #006B3C)', color: 'var(--footer-heading, #FFFFFF)', borderBottom: '1px solid var(--footer-border, #38845C)' }}>
-        <div style={{ maxWidth: '860px', margin: '0 auto', textAlign: 'center' }}>
-          
-          <span style={{
-            display: 'inline-block',
-            background: 'rgba(255, 255, 255, 0.12)',
-            border: '1px solid rgba(255, 255, 255, 0.25)',
-            color: '#86efac',
-            fontSize: '0.76rem',
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            padding: '0.35rem 1rem',
-            borderRadius: '999px',
-            marginBottom: '1rem',
-            textTransform: 'uppercase'
-          }}>
-            BE PART OF THE CHANGE
-          </span>
-
-          <h2 style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.5rem)', fontWeight: 800, margin: '0 0 0.85rem', color: '#ffffff', letterSpacing: '-0.02em' }}>
-            Together for a Cleaner Environment. Together for a Better Future.
-          </h2>
-
-          <p style={{ fontSize: '1.05rem', color: '#d1fae5', lineHeight: 1.7, maxWidth: '640px', margin: '0 auto 2rem' }}>
-            Join our growing family of dedicated environmental volunteers across the sacred Godavari basin.
-          </p>
-
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <Link
-              to="/register"
-              className="btn btn-primary btn-lg"
-              style={{
-                backgroundColor: '#ffffff',
-                color: '#064e3b',
-                fontWeight: 700,
-                border: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.85rem 1.85rem',
-                borderRadius: '8px',
-                boxShadow: '0 4px 14px rgba(0,0,0,0.15)',
-                textDecoration: 'none'
-              }}
-            >
-              <span>Join As Volunteer</span>
-              <ArrowRight size={18} />
-            </Link>
-
-            <Link
-              to="/events"
-              className="btn btn-outline btn-lg"
-              style={{
-                backgroundColor: 'transparent',
-                borderColor: 'rgba(255,255,255,0.4)',
-                color: '#ffffff',
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.85rem 1.85rem',
-                borderRadius: '8px',
-                textDecoration: 'none'
-              }}
-            >
-              <span>View All Events</span>
-            </Link>
-          </div>
-
-        </div>
-      </section>
+      <PreFooterCTA
+        badge="BE PART OF THE CHANGE"
+        title="Together for a Cleaner Environment. Together for a Better Future."
+        subtitle="Join our growing family of dedicated environmental volunteers across the sacred Godavari basin."
+        primaryLabel="Join As Volunteer"
+        primaryTo="/register/volunteer"
+        secondaryLabel="View All Events"
+        secondaryTo="/events"
+      />
 
     </div>
   );

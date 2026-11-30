@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../services/api';
+import { useRealtimeRefresh } from '../context/SocketContext';
+import { enhanceCloudinaryUrl } from '../utils/imageUtils';
 import heroGodavariBannerImg from '../assets/hero-godavari-banner.jpg';
 import homePillarCleanImg from '../assets/home-pillar-clean.jpg';
 import homePillarPlantImg from '../assets/home-pillar-plant.jpg';
@@ -66,6 +68,7 @@ const Home = () => {
   const [content, setContent] = useState(null);
   const [events, setEvents] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
+  const [galleryPreview, setGalleryPreview] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterMsg, setNewsletterMsg] = useState('');
@@ -73,27 +76,32 @@ const Home = () => {
   const [donationForm, setDonationForm] = useState({ donorName: '', email: '', phone: '', amount: 500, purpose: 'Godavari River Conservation Fund', paymentMethod: 'UPI' });
   const [donationStatus, setDonationStatus] = useState('');
 
-  useEffect(() => {
-    const fetchHomeData = async () => {
-      try {
-        const [contentRes, eventsRes, announcementsRes] = await Promise.all([
-          API.get('/public/content'),
-          API.get('/public/events'),
-          API.get('/public/announcements'),
-        ]);
+  const fetchHomeData = useCallback(async () => {
+    try {
+      const [contentRes, eventsRes, announcementsRes, galleryRes] = await Promise.all([
+        API.get('/public/content'),
+        API.get('/public/events'),
+        API.get('/public/announcements'),
+        API.get('/public/gallery').catch(() => ({ data: [] })),
+      ]);
 
-        setContent(contentRes.data);
-        setEvents(Array.isArray(eventsRes.data) ? eventsRes.data.slice(0, 3) : Array.isArray(eventsRes.data?.events) ? eventsRes.data.events.slice(0, 3) : []);
-        setAnnouncements(Array.isArray(announcementsRes.data) ? announcementsRes.data.slice(0, 3) : Array.isArray(announcementsRes.data?.announcements) ? announcementsRes.data.announcements.slice(0, 3) : []);
-      } catch (err) {
-        console.error('Failed to load public website content:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchHomeData();
+      setContent(contentRes.data);
+      setEvents(Array.isArray(eventsRes.data) ? eventsRes.data.slice(0, 3) : Array.isArray(eventsRes.data?.events) ? eventsRes.data.events.slice(0, 3) : []);
+      setAnnouncements(Array.isArray(announcementsRes.data) ? announcementsRes.data.slice(0, 3) : Array.isArray(announcementsRes.data?.announcements) ? announcementsRes.data.announcements.slice(0, 3) : []);
+      const rawGallery = Array.isArray(galleryRes.data) ? galleryRes.data : [];
+      setGalleryPreview(rawGallery.slice(0, 4));
+    } catch (err) {
+      console.error('Failed to load public website content:', err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchHomeData();
+  }, [fetchHomeData]);
+
+  useRealtimeRefresh(['website', 'events', 'announcements', 'gallery'], fetchHomeData);
 
   const handleDonationSubmit = async (e) => {
     e.preventDefault();
@@ -114,7 +122,7 @@ const Home = () => {
         <div className="eco-hero-canvas-wrapper">
           <div className="eco-hero-canvas-inner">
             <img
-              src={heroGodavariBannerImg}
+              src={enhanceCloudinaryUrl(content?.banners?.home || heroGodavariBannerImg, 2200)}
               alt="Clean Godavari Green Future - Together for a Cleaner and Greener Godavari"
               className="eco-hero-panorama-img"
               loading="eager"
@@ -300,7 +308,7 @@ const Home = () => {
               Protecting River Godavari for Generations
             </h2>
             <p style={{ color: '#173D2B', lineHeight: 1.7, marginBottom: '1.25rem' }}>
-              Godhavari Nadhi Paryavarana Parishubratha unites local citizens, youth volunteers, and environmental stewards in Rajahmundry to preserve river purity, plant native trees, and foster eco-friendly traditions.
+              {content?.mission || 'Godhavari Nadhi Paryavarana Parishubratha unites local citizens, youth volunteers, and environmental stewards in Rajahmundry to preserve river purity, plant native trees, and foster eco-friendly traditions.'}
             </p>
             <Link to="/about" className="btn-eco-about-learn">
               <span>Learn More</span>
@@ -341,14 +349,20 @@ const Home = () => {
             </Link>
           </div>
           <div className="eco-home-gallery-preview-grid">
-            {[
-              { img: galleryCleanKotilingalaImg, title: 'Kotilingala Ghat Cleanup' },
-              { img: galleryPlantBundImg, title: 'Bund Road Plantation' },
-              { img: galleryAwareSchoolImg, title: 'Youth River Workshops' },
-              { img: galleryConserveDowleswaramImg, title: 'Dowleswaram Survey' },
-            ].map((g, i) => (
+            {(galleryPreview.length > 0
+              ? galleryPreview.map((g) => ({
+                  img: enhanceCloudinaryUrl(g.imageUrl, 700),
+                  title: g.title,
+                }))
+              : [
+                  { img: galleryCleanKotilingalaImg, title: 'Kotilingala Ghat Cleanup' },
+                  { img: galleryPlantBundImg, title: 'Bund Road Plantation' },
+                  { img: galleryAwareSchoolImg, title: 'Youth River Workshops' },
+                  { img: galleryConserveDowleswaramImg, title: 'Dowleswaram Survey' },
+                ]
+            ).map((g, i) => (
               <Link key={i} to="/gallery" className="eco-home-gallery-preview-card">
-                <img src={g.img} alt={g.title} className="eco-home-gallery-preview-img" />
+                <img src={g.img} alt={g.title} className="eco-home-gallery-preview-img" loading="lazy" />
                 <div className="eco-home-gallery-preview-title">{g.title}</div>
               </Link>
             ))}

@@ -10,6 +10,13 @@ const websiteContentSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    banners: {
+      home: { type: String, default: '' },
+      announcements: { type: String, default: '' },
+      initiatives: { type: String, default: '' },
+      about: { type: String, default: '' },
+      contact: { type: String, default: '' },
+    },
     tagline: {
       type: String,
       default: 'Dedicated to the cleanliness, ecological revival, and purity of the sacred River Godavari',

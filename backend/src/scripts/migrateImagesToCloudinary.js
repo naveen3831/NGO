@@ -117,10 +117,69 @@ const run = async () => {
     checked: 0,
     migrated: 0,
     clearedPlaceholders: 0,
+    bannersStored: 0,
     gallerySeeded: 0,
     failed: 0,
     skippedCloudinary: 0,
   };
+
+  const assetsDir = path.resolve(__dirname, '../../../frontend/src/assets');
+
+  // Upload & store page hero banners in WebsiteContent.banners
+  const bannerAssets = {
+    home: 'hero-godavari-banner.jpg',
+    announcements: 'banner-announcements.jpg',
+    initiatives: 'banner-initiatives.jpg',
+    about: 'banner-about.jpg',
+    contact: 'banner-contact.jpg',
+  };
+
+  let siteContent = await WebsiteContent.findOne();
+  if (!siteContent) {
+    siteContent = await WebsiteContent.create({});
+  }
+  if (!siteContent.banners) {
+    siteContent.banners = {};
+  }
+
+  let bannersUpdated = false;
+  for (const [key, filename] of Object.entries(bannerAssets)) {
+    const currentUrl = siteContent.banners[key];
+    if (isCloudinaryUrl(currentUrl) && !process.argv.includes('--refresh-banners')) {
+      stats.skippedCloudinary += 1;
+      continue;
+    }
+
+    const filePath = path.join(assetsDir, filename);
+    if (!fs.existsSync(filePath)) {
+      console.warn(`Banner asset not found: ${filePath}`);
+      continue;
+    }
+
+    console.log(` -> [WebsiteContent.banners.${key}] (${filename})`);
+    if (dryRun) continue;
+
+    try {
+      const ext = path.extname(filename).toLowerCase() === '.png' ? 'png' : 'jpeg';
+      const base64DataUri = `data:image/${ext};base64,${fs.readFileSync(filePath).toString('base64')}`;
+      const uploaded = await uploadImageToCloudinary(base64DataUri, {
+        folder: 'banners',
+        publicId: `banner_${key}`,
+      });
+      siteContent.banners[key] = uploaded.url;
+      bannersUpdated = true;
+      stats.bannersStored += 1;
+      console.log(`    Stored -> ${uploaded.url}`);
+    } catch (err) {
+      stats.failed += 1;
+      console.error(`    Failed uploading banner.${key}: ${err.message}`);
+    }
+  }
+
+  if (bannersUpdated && !dryRun) {
+    siteContent.markModified('banners');
+    await siteContent.save();
+  }
 
   const migrateField = async (doc, field, folder, extraUpdate = {}) => {
     const val = doc[field];
@@ -200,7 +259,6 @@ const run = async () => {
   for (const ca of causes) await migrateField(ca, 'imageUrl', 'causes');
 
   // Seed present curated gallery photos from frontend/src/assets into Cloudinary + MongoDB if missing
-  const assetsDir = path.resolve(__dirname, '../../../frontend/src/assets');
   const adminUser = await User.findOne({ email: 'admin@gmail.com' }).select('_id');
 
   for (const item of curatedGallerySeeds) {
@@ -234,6 +292,89 @@ const run = async () => {
     } catch (err) {
       stats.failed += 1;
       console.error(`    Failed seeding "${item.title}": ${err.message}`);
+    }
+  }
+
+  const curatedAnnouncementSeeds = [
+    {
+      title: 'World Environment Day Celebrations',
+      content:
+        'Join citizens, students, and riverfront volunteers across Rajahmundry ghats for a morning pledge, biodiversity walk, and zero-plastic awareness campaign.',
+      category: 'Event Notice',
+      priority: 'Important',
+      publishedAt: new Date('2025-06-05T09:00:00.000Z'),
+      file: 'announce-stream-news.jpg',
+    },
+    {
+      title: 'River Cleaning Drive Success',
+      content:
+        'A heartfelt thank you to every volunteer who helped clear silt, single-use plastics, and floral waste along Pushkar and Kotilingala ghats.',
+      category: 'General Update',
+      priority: 'Normal',
+      publishedAt: new Date('2025-05-25T09:00:00.000Z'),
+      file: 'events-schedule-clean.jpg',
+    },
+    {
+      title: 'Tree Plantation Program',
+      content:
+        'Together with local schools and nature clubs, we are planting native shade and riparian saplings along the Godavari flood bunds this season.',
+      category: 'General Update',
+      priority: 'Normal',
+      publishedAt: new Date('2025-05-15T09:00:00.000Z'),
+      file: 'hero-plant.jpg',
+    },
+  ];
+
+  for (const seed of curatedAnnouncementSeeds) {
+    if (!adminUser?._id) break;
+    const existingAnn = await Announcement.findOne({ title: seed.title });
+    if (existingAnn && isCloudinaryUrl(existingAnn.imageUrl)) continue;
+
+    const filePath = path.join(assetsDir, seed.file);
+    if (!fs.existsSync(filePath)) continue;
+
+    console.log(` -> [Curated Announcement] "${seed.title}" (${seed.file})`);
+    if (dryRun) continue;
+
+    try {
+      const ext = path.extname(seed.file).toLowerCase() === '.png' ? 'png' : 'jpeg';
+      const base64DataUri = `data:image/${ext};base64,${fs.readFileSync(filePath).toString('base64')}`;
+      const uploaded = await uploadImageToCloudinary(base64DataUri, { folder: 'announcements' });
+
+      if (existingAnn) {
+        existingAnn.imageUrl = uploaded.url;
+        await existingAnn.save();
+      } else {
+        await Announcement.create({
+          title: seed.title,
+          content: seed.content,
+          category: seed.category,
+          priority: seed.priority,
+          visibility: 'Public',
+          isPublished: true,
+          publishedAt: seed.publishedAt,
+          imageUrl: uploaded.url,
+          createdBy: adminUser._id,
+        });
+      }
+      stats.migrated += 1;
+      console.log(`    Stored -> ${uploaded.url}`);
+    } catch (err) {
+      stats.failed += 1;
+      console.error(`    Failed seeding announcement "${seed.title}": ${err.message}`);
+    }
+  }
+
+  // Also ensure any existing announcement lacking an image gets the Announcements banner from Cloudinary
+  const fallbackAnnouncementUrl = siteContent?.banners?.announcements || '';
+  if (fallbackAnnouncementUrl && !dryRun) {
+    const bareAnnouncements = await Announcement.find({
+      $or: [{ imageUrl: { $exists: false } }, { imageUrl: '' }],
+    });
+    for (const a of bareAnnouncements) {
+      a.imageUrl = fallbackAnnouncementUrl;
+      await a.save();
+      stats.migrated += 1;
     }
   }
 

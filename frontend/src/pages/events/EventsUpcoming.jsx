@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import godavariEventsUpcomingImg from '../../assets/godavari-events-upcoming.jpg';
 import upcomingUniqueCleanImg from '../../assets/upcoming-unique-clean.jpg';
 import upcomingUniquePlantImg from '../../assets/upcoming-unique-plant.jpg';
@@ -106,33 +107,36 @@ const EventsUpcoming = () => {
 
   const categories = ['All', 'Cleanliness Drive', 'Tree Plantation', 'River Conservation', 'Community Rally'];
 
-  useEffect(() => {
-    const loadEvents = async () => {
-      try {
-        const { data } = await API.get('/public/events');
-        const list = Array.isArray(data) ? data : Array.isArray(data?.events) ? data.events : [];
-        if (list.length > 0) {
-          const apiCategories = new Set(list.map(e => (e.eventType || e.category || '').toLowerCase()));
-          const missingFallbacks = fallbackUpcoming.filter(f => !apiCategories.has((f.category || '').toLowerCase()));
-          const enriched = list.map((item, idx) => {
-            const cat = (item.eventType || item.category || '').toLowerCase();
-            return {
-              ...item,
-              image: categoryImageMap[cat] || fallbackUpcoming[idx % fallbackUpcoming.length].image
-            };
-          });
-          setEvents([...enriched, ...missingFallbacks]);
-        } else {
-          setEvents(fallbackUpcoming);
-        }
-      } catch (err) {
+  const loadEvents = useCallback(async () => {
+    try {
+      const { data } = await API.get('/public/events');
+      const list = Array.isArray(data) ? data : Array.isArray(data?.events) ? data.events : [];
+      if (list.length > 0) {
+        const apiCategories = new Set(list.map(e => (e.eventType || e.category || '').toLowerCase()));
+        const missingFallbacks = fallbackUpcoming.filter(f => !apiCategories.has((f.category || '').toLowerCase()));
+        const enriched = list.map((item, idx) => {
+          const cat = (item.eventType || item.category || '').toLowerCase();
+          return {
+            ...item,
+            image: categoryImageMap[cat] || fallbackUpcoming[idx % fallbackUpcoming.length].image
+          };
+        });
+        setEvents([...enriched, ...missingFallbacks]);
+      } else {
         setEvents(fallbackUpcoming);
-      } finally {
-        setLoading(false);
       }
-    };
-    loadEvents();
+    } catch (err) {
+      setEvents(fallbackUpcoming);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadEvents();
+  }, [loadEvents]);
+
+  useRealtimeRefresh('events', loadEvents);
 
   const filtered = filter === 'All' 
     ? events 

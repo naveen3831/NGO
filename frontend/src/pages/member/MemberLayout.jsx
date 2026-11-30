@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import API from '../../services/api';
 import Logo from '../../components/Logo';
 import UserAvatar from '../../components/UserAvatar';
@@ -33,18 +34,21 @@ const MemberLayout = () => {
     document.documentElement.style.setProperty('--admin-sidebar-w', sidebarOpen ? '232px' : '74px');
   }, [sidebarOpen]);
 
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const { data } = await API.get('/member/notifications');
+      const list = Array.isArray(data) ? data : [];
+      setUnreadCount(list.filter((n) => !n.isRead).length);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchNotifications = async () => {
-      try {
-        const { data } = await API.get('/member/notifications');
-        const list = Array.isArray(data) ? data : [];
-        setUnreadCount(list.filter((n) => !n.isRead).length);
-      } catch {
-        // Ignore
-      }
-    };
     fetchNotifications();
-  }, [location.pathname]);
+  }, [location.pathname, fetchNotifications]);
+
+  useRealtimeRefresh('notifications', fetchNotifications);
 
   const toggleSidebar = () => {
     setSidebarOpen((prev) => {
@@ -59,16 +63,19 @@ const MemberLayout = () => {
     navigate('/');
   };
 
-  const isVolunteer = user?.role?.toLowerCase() === 'volunteer';
+  const isVolunteer = ['volunteer', 'general volunteer', 'general_volunteer'].includes(
+    (user?.role || '').toLowerCase()
+  );
   const roleLabel = isVolunteer ? 'Volunteer' : 'Member';
+  const basePath = isVolunteer ? '/volunteer' : '/member';
 
   const navItems = [
-    { label: 'Dashboard', path: '/member', icon: Home, exact: true },
-    { label: 'Drives & Events', path: '/member/drives', icon: Calendar },
-    { label: 'Meetings', path: '/member/meetings', icon: Users },
-    { label: 'Announcements', path: '/member/announcements', icon: Megaphone },
-    { label: 'Digital ID Card', path: '/member/card', icon: CreditCard },
-    { label: 'Profile', path: '/member/profile', icon: User },
+    { label: 'Dashboard', path: basePath, icon: Home, exact: true },
+    { label: 'Drives & Events', path: `${basePath}/drives`, icon: Calendar },
+    { label: 'Meetings', path: `${basePath}/meetings`, icon: Users },
+    { label: 'Announcements', path: `${basePath}/announcements`, icon: Megaphone },
+    { label: 'Digital ID Card', path: `${basePath}/card`, icon: CreditCard },
+    { label: 'Profile', path: `${basePath}/profile`, icon: User },
   ];
 
   const isActive = (item) => {
@@ -157,7 +164,7 @@ const MemberLayout = () => {
 
         <div className="admin-sidebar-footer">
           <Link
-            to="/member/profile"
+            to={`${basePath}/profile`}
             className="admin-user-card"
             title="View Profile"
           >
@@ -209,7 +216,7 @@ const MemberLayout = () => {
 
           <div className="eco-admin-topbar-actions">
             <Link
-              to="/member/announcements"
+              to={`${basePath}/announcements`}
               className="eco-topbar-bell-btn"
               title="Notifications & Announcements"
               style={{ position: 'relative' }}

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import API from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import { recordAdminAction } from '../../services/auditService';
 import OfficialIdCard, {
   DEFAULT_ORG_NAME,
@@ -88,6 +89,7 @@ const AdminMembers = () => {
     validTo: '',
     bloodGroup: 'O+',
     avatar: '',
+    password: '',
     street: '',
     city: 'Rajahmundry',
   });
@@ -106,15 +108,21 @@ const AdminMembers = () => {
     validTo: '',
     bloodGroup: 'O+',
     avatar: '',
+    password: '',
     street: '',
     city: 'Rajahmundry',
   });
+
+  const isMemberOrVolunteer = (m) => {
+    const r = (m?.role || 'member').toLowerCase();
+    return r === 'member' || r === 'volunteer' || r === 'general_volunteer' || r === 'general volunteer';
+  };
 
   const fetchMembers = async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
     try {
       const { data } = await API.get('/admin/members?limit=500');
-      setMembers(data.members || []);
+      setMembers((data.members || []).filter(isMemberOrVolunteer));
     } catch (err) {
       if (!silent) {
         setFeedback({ type: 'error', message: 'Failed to load member records from database.' });
@@ -156,6 +164,10 @@ const AdminMembers = () => {
     };
   }, []);
 
+  useRealtimeRefresh(['members', 'memberships', 'users'], () => {
+    fetchMembers({ silent: true });
+  });
+
   // Update default fee when tier changes in enroll form
   const handleTierChangeInAdd = (tier) => {
     let fee = 500;
@@ -167,6 +179,7 @@ const AdminMembers = () => {
     setFormData((prev) => ({
       ...prev,
       membershipType: tier,
+      role: tier === 'Volunteer Member' ? 'volunteer' : prev.role === 'volunteer' ? 'volunteer' : 'member',
       feePaid: fee,
     }));
   };
@@ -178,7 +191,7 @@ const AdminMembers = () => {
     setFeedback({ type: '', message: '' });
 
     try {
-      await API.post('/admin/members', {
+      const { data: created } = await API.post('/admin/members', {
         name: formData.name,
         email: formData.email,
         phone: formData.phone,
@@ -191,13 +204,21 @@ const AdminMembers = () => {
         validTo: formData.validTo || undefined,
         bloodGroup: formData.bloodGroup,
         avatar: formData.avatar,
+        ...(formData.password.trim() ? { password: formData.password.trim() } : {}),
         address: { street: formData.street, city: formData.city },
       });
 
-      setFeedback({ type: 'success', message: `Member "${formData.name}" successfully enrolled!` });
+      const roleLabel = formData.role === 'volunteer' ? 'Volunteer' : 'Member';
+      setFeedback({
+        type: 'success',
+        message:
+          created?.emailSent === false
+            ? `${roleLabel} "${formData.name}" enrolled! (Note: welcome email could not be delivered right now.)`
+            : `${roleLabel} "${formData.name}" successfully enrolled & login email sent to ${formData.email}!`,
+      });
       setShowAddModal(false);
       recordAdminAction({
-        action: `Enrolled new member "${formData.name}" (${formData.membershipType})`,
+        action: `Enrolled new ${roleLabel} "${formData.name}" (${formData.membershipType})`,
         category: 'Membership',
         adminName: currentUser?.name || 'Dr. K. V. Subba Rao',
       });
@@ -214,6 +235,7 @@ const AdminMembers = () => {
         validTo: '',
         bloodGroup: 'O+',
         avatar: '',
+        password: '',
         street: '',
         city: 'Rajahmundry',
       });
@@ -898,16 +920,40 @@ const AdminMembers = () => {
                   />
                 </div>
                 <div className="ref-form-field">
-                  <label className="ref-form-label">Designation / Executive Role *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Staff Coordinator / Volunteer Lead"
-                    value={formData.designation}
-                    onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
-                    className="ref-form-input"
-                  />
+                  <label className="ref-form-label">Role (Member / Volunteer) *</label>
+                  <select
+                    value={formData.role}
+                    onChange={(e) => {
+                      const nextRole = e.target.value;
+                      setFormData({
+                        ...formData,
+                        role: nextRole,
+                        designation: nextRole === 'volunteer' ? 'Community Volunteer' : 'General Member',
+                        ...(nextRole === 'volunteer'
+                          ? { membershipType: 'Volunteer Member', feePaid: 0 }
+                          : formData.membershipType === 'Volunteer Member'
+                          ? { membershipType: 'Annual Member', feePaid: 500 }
+                          : {}),
+                      });
+                    }}
+                    className="ref-form-select"
+                  >
+                    <option value="member">Member</option>
+                    <option value="volunteer">Volunteer</option>
+                  </select>
                 </div>
+              </div>
+
+              <div className="ref-form-field">
+                <label className="ref-form-label">Portal Login Password (Optional — auto-generated &amp; emailed if blank)</label>
+                <input
+                  type="text"
+                  minLength={6}
+                  placeholder="Min 6 characters, or leave blank to auto-generate & email"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  className="ref-form-input"
+                />
               </div>
 
               <div className="ref-form-section-title mt-2">
@@ -1103,14 +1149,22 @@ const AdminMembers = () => {
                   />
                 </div>
                 <div className="ref-form-field">
-                  <label className="ref-form-label">Designation / Executive Role *</label>
-                  <input
-                    type="text"
-                    required
-                    value={editFormData.designation}
-                    onChange={(e) => setEditFormData({ ...editFormData, designation: e.target.value })}
-                    className="ref-form-input"
-                  />
+                  <label className="ref-form-label">Role (Member / Volunteer) *</label>
+                  <select
+                    value={editFormData.role === 'volunteer' ? 'volunteer' : 'member'}
+                    onChange={(e) => {
+                      const nextRole = e.target.value;
+                      setEditFormData({
+                        ...editFormData,
+                        role: nextRole,
+                        designation: nextRole === 'volunteer' ? 'Community Volunteer' : 'General Member',
+                      });
+                    }}
+                    className="ref-form-select"
+                  >
+                    <option value="member">Member</option>
+                    <option value="volunteer">Volunteer</option>
+                  </select>
                 </div>
               </div>
 
@@ -1540,8 +1594,12 @@ const AdminMembers = () => {
               </span>
             </div>
             <div className="ref-detail-item">
-              <span className="ref-detail-label">Portal Security Role</span>
-              <span className="ref-detail-value capitalize">{selectedMember.role || 'Member'}</span>
+              <span className="ref-detail-label">Account Type</span>
+              <span className="ref-detail-value">
+                {(selectedMember.role || '').toLowerCase().includes('volunteer')
+                  ? 'Volunteer'
+                  : 'Member'}
+              </span>
             </div>
 
             <div className="ref-detail-item">
@@ -2049,10 +2107,10 @@ const AdminMembers = () => {
                 <>
                   <thead>
                     <tr>
-                      <th style={{ minWidth: '210px' }}>MEMBER &amp; PROFILE DETAILS</th>
+                      <th style={{ minWidth: '230px' }}>MEMBER &amp; PROFILE DETAILS</th>
                       <th style={{ minWidth: '130px' }}>MEMBER ID</th>
                       <th style={{ minWidth: '210px' }}>CONTACT &amp; ADDRESS</th>
-                      <th style={{ minWidth: '145px', textAlign: 'center' }}>MEMBERSHIP TIER</th>
+                      <th style={{ minWidth: '150px', textAlign: 'center' }}>MEMBERSHIP TIER</th>
                       <th style={{ minWidth: '115px', textAlign: 'center' }}>STATUS</th>
                       <th style={{ minWidth: '125px' }}>VALIDITY &amp; FEE</th>
                       <th style={{ minWidth: '130px', textAlign: 'center' }}>ACTIONS</th>
@@ -2094,8 +2152,9 @@ const AdminMembers = () => {
                                   )}
                                 </div>
                                 <div className="ref-member-role">
-                                  {m.designation || 'General Member'}
-                                  {m.role ? ` • ${m.role}` : ''}
+                                  {(m.role || '').toLowerCase().includes('volunteer')
+                                    ? 'Volunteer'
+                                    : 'Member'}
                                 </div>
                                 {(m.occupation || m.gender || m.dateOfBirth) && (
                                   <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '2px', lineHeight: 1.35 }}>
@@ -2321,12 +2380,12 @@ const AdminMembers = () => {
                 <>
                   <thead>
                     <tr>
-                      <th style={{ width: '23%' }}>MEMBER DETAILS</th>
-                      <th style={{ width: '14%' }}>MEMBER ID</th>
-                      <th style={{ width: '24%' }}>CONTACT INFORMATION</th>
-                      <th style={{ width: '14%', textAlign: 'center' }}>MEMBERSHIP TIER</th>
-                      <th style={{ width: '12%', textAlign: 'center' }}>STATUS</th>
-                      <th style={{ width: '13%', textAlign: 'center' }}>ACTIONS</th>
+                      <th style={{ minWidth: '230px' }}>MEMBER DETAILS</th>
+                      <th style={{ minWidth: '135px' }}>MEMBER ID</th>
+                      <th style={{ minWidth: '220px' }}>CONTACT INFORMATION</th>
+                      <th style={{ minWidth: '145px', textAlign: 'center' }}>MEMBERSHIP TIER</th>
+                      <th style={{ minWidth: '115px', textAlign: 'center' }}>STATUS</th>
+                      <th style={{ minWidth: '125px', textAlign: 'center' }}>ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2361,7 +2420,9 @@ const AdminMembers = () => {
                                   )}
                                 </div>
                                 <div className="ref-member-role">
-                                  {m.designation || 'General Member'}
+                                  {(m.role || '').toLowerCase().includes('volunteer')
+                                    ? 'Volunteer'
+                                    : 'Member'}
                                 </div>
                               </div>
                             </div>
@@ -2462,13 +2523,13 @@ const AdminMembers = () => {
                 <>
                   <thead>
                     <tr>
-                      <th style={{ width: '20%' }}>MEMBER NAME</th>
-                      <th style={{ width: '13.5%' }}>MEMBER ID</th>
-                      <th style={{ width: '14%' }}>TIER / TYPE</th>
-                      <th style={{ width: '11.5%', textAlign: 'center' }}>STATUS</th>
-                      <th style={{ width: '13%' }}>VALID UNTIL</th>
-                      <th style={{ width: '15%' }}>FEE & PAYMENT</th>
-                      <th style={{ width: '13%', textAlign: 'center' }}>ACTIONS</th>
+                      <th style={{ minWidth: '220px' }}>MEMBER NAME</th>
+                      <th style={{ minWidth: '135px' }}>MEMBER ID</th>
+                      <th style={{ minWidth: '145px', textAlign: 'center' }}>TIER / TYPE</th>
+                      <th style={{ minWidth: '115px', textAlign: 'center' }}>STATUS</th>
+                      <th style={{ minWidth: '120px' }}>VALID UNTIL</th>
+                      <th style={{ minWidth: '145px' }}>FEE &amp; PAYMENT</th>
+                      <th style={{ minWidth: '125px', textAlign: 'center' }}>ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody>

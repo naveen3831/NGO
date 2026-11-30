@@ -1,12 +1,14 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { SocketProvider } from './context/SocketContext';
 
 // Components
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ContactToggleWidget from './components/ContactToggleWidget';
 import MobileBottomNav from './components/MobileBottomNav';
+import SubpageBackBar from './components/SubpageBackBar';
 import AdminRoute from './components/AdminRoute';
 import MemberRoute from './components/MemberRoute';
 import AccountSuspendedScreen from './components/AccountSuspendedScreen';
@@ -70,7 +72,7 @@ import './App.css';
 
 // Public layout wrapper with Navbar & Footer
 const PublicLayout = () => {
-  const { user, isSuspended, suspendedReason, logout, loading } = useAuth();
+  const { user, isAdmin, isSuspended, suspendedReason, logout, loading } = useAuth();
   const navigate = useNavigate();
 
   if (loading) {
@@ -93,10 +95,15 @@ const PublicLayout = () => {
     );
   }
 
+  if (isAdmin) {
+    return <Navigate to="/admin" replace />;
+  }
+
   return (
     <div className="site-wrapper">
       <Navbar />
       <main className="main-content-flow">
+        <SubpageBackBar />
         <Outlet />
       </main>
       <Footer />
@@ -120,8 +127,9 @@ const ScrollToTop = () => {
 
 function App() {
   return (
-    <AuthProvider>
-      <Router>
+    <SocketProvider>
+      <AuthProvider>
+        <Router>
         <ScrollToTop />
         <Routes>
           {/* Public Website Routes */}
@@ -186,11 +194,28 @@ function App() {
             <Route path="settings" element={<AdminSettings />} />
           </Route>
 
-          {/* Member Mobile Portal Protected Routes */}
+          {/* Member Portal Protected Routes */}
           <Route
             path="/member"
             element={
-              <MemberRoute>
+              <MemberRoute requiredRole="member">
+                <MemberLayout />
+              </MemberRoute>
+            }
+          >
+            <Route index element={<MemberHome />} />
+            <Route path="card" element={<MemberCard />} />
+            <Route path="drives" element={<MemberDrives />} />
+            <Route path="meetings" element={<MemberMeetings />} />
+            <Route path="announcements" element={<MemberAnnouncements />} />
+            <Route path="profile" element={<MemberProfile />} />
+          </Route>
+
+          {/* Volunteer Portal Protected Routes */}
+          <Route
+            path="/volunteer"
+            element={
+              <MemberRoute requiredRole="volunteer">
                 <MemberLayout />
               </MemberRoute>
             }
@@ -205,6 +230,7 @@ function App() {
         </Routes>
       </Router>
     </AuthProvider>
+    </SocketProvider>
   );
 }
 

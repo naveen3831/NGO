@@ -1,5 +1,6 @@
 import Notification from '../models/Notification.js';
 import { addAdminClient } from '../utils/realtimeHub.js';
+import { emitRealtimeUpdate } from '../utils/socket.js';
 
 // @desc    Get notifications for logged in member
 // @route   GET /api/v1/member/notifications
@@ -42,6 +43,7 @@ export const markNotificationRead = async (req, res, next) => {
       await notification.save();
     }
 
+    emitRealtimeUpdate('notifications', 'read', notification._id);
     res.json({ message: 'Marked as read', notificationId: notification._id });
   } catch (error) {
     next(error);
@@ -65,6 +67,7 @@ export const sendNotification = async (req, res, next) => {
       sentBy: req.user._id,
     });
 
+    emitRealtimeUpdate('notifications', 'created', notification._id);
     res.status(201).json({
       message: 'Notification dispatched successfully to target recipients',
       notification,
@@ -142,6 +145,7 @@ export const markAdminNotificationRead = async (req, res, next) => {
       notification.readBy.push(req.user._id);
       await notification.save();
     }
+    emitRealtimeUpdate('notifications', 'read', notification._id);
     res.json({ message: 'Marked as read', notificationId: notification._id });
   } catch (error) {
     next(error);
@@ -157,7 +161,24 @@ export const markAllAdminNotificationsRead = async (req, res, next) => {
       { targetAudience: 'Admins', readBy: { $ne: req.user._id } },
       { $addToSet: { readBy: req.user._id } }
     );
+    emitRealtimeUpdate('notifications', 'read-all');
     res.json({ message: 'All admin notifications marked as read' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete notification (Admin)
+// @route   DELETE /api/v1/admin/notifications/:id
+// @access  Private (Admin)
+export const deleteNotification = async (req, res, next) => {
+  try {
+    const deleted = await Notification.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Notification not found' });
+    }
+    emitRealtimeUpdate('notifications', 'deleted', req.params.id);
+    res.json({ message: 'Notification deleted' });
   } catch (error) {
     next(error);
   }

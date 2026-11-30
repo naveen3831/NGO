@@ -10,6 +10,7 @@ import ContactMessage from '../models/ContactMessage.js';
 import Donation from '../models/Donation.js';
 import { sendBrandingUpdatedEmail } from '../utils/emailService.js';
 import { resolveCloudinaryImage } from '../utils/cloudinaryService.js';
+import { emitRealtimeUpdate } from '../utils/socket.js';
 
 // @desc    Get public website content and stats
 // @route   GET /api/v1/public/content
@@ -118,6 +119,17 @@ export const updateWebsiteContent = async (req, res, next) => {
         ? await resolveCloudinaryImage(nextPayload.logoUrl, 'branding')
         : '';
     }
+    if (nextPayload.banners && typeof nextPayload.banners === 'object') {
+      const resolvedBanners = { ...(content.banners?.toObject ? content.banners.toObject() : content.banners || {}) };
+      for (const key of ['home', 'announcements', 'initiatives', 'about', 'contact']) {
+        if (nextPayload.banners[key] !== undefined) {
+          resolvedBanners[key] = nextPayload.banners[key]
+            ? await resolveCloudinaryImage(nextPayload.banners[key], 'banners')
+            : '';
+        }
+      }
+      nextPayload.banners = resolvedBanners;
+    }
 
     Object.assign(content, nextPayload);
     content.lastUpdatedBy = req.user._id;
@@ -134,6 +146,7 @@ export const updateWebsiteContent = async (req, res, next) => {
       });
     }
 
+    emitRealtimeUpdate('website', 'updated', updated._id);
     res.json(updated);
   } catch (error) {
     next(error);

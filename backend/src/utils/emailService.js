@@ -286,3 +286,104 @@ export const sendBrandingUpdatedEmail = async ({ to, updatedByName }) => {
     bodyHtml,
   });
 };
+
+export const sendEnrollmentWelcomeEmail = async ({
+  to,
+  name,
+  memberId,
+  password,
+  role,
+  membershipType,
+  status,
+  validTo,
+}) => {
+  const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5174').replace(/\/+$/, '');
+  const isVolunteer = (role || '').toLowerCase() === 'volunteer' || membershipType === 'Volunteer Member';
+  const roleLabel = isVolunteer ? 'Volunteer' : 'Member';
+  const validLabel = validTo ? new Date(validTo).toLocaleDateString('en-IN') : 'Active';
+  const isActive = status === 'Active' || status === 'Approved';
+
+  const bodyHtml = `
+    <p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#334155;">
+      Dear <strong>${escapeHtml(name)}</strong>,
+    </p>
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#334155;">
+      Your account has been enrolled by the administrator with the <strong>${roleLabel}</strong> role. You can sign in to your <strong>${roleLabel} Dashboard</strong> using your registered credentials below.
+    </p>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:14px 18px;margin-bottom:18px;font-size:14px;line-height:1.85;color:#0f172a;">
+      <div><strong>Assigned Role:</strong> ${escapeHtml(roleLabel)}</div>
+      <div><strong>${roleLabel} ID:</strong> ${escapeHtml(memberId)}</div>
+      <div><strong>Login Email:</strong> ${escapeHtml(to)}</div>
+      ${password ? `<div><strong>Portal Password:</strong> <code style="background:#ffffff;padding:2px 7px;border-radius:5px;border:1px solid #cbd5e1;font-weight:700;">${escapeHtml(password)}</code></div>` : ''}
+      <div><strong>Membership Category:</strong> ${escapeHtml(membershipType)}</div>
+      <div><strong>Account Status:</strong> ${escapeHtml(status)}</div>
+      <div><strong>Valid Until:</strong> ${escapeHtml(validLabel)}</div>
+    </div>
+    ${
+      isActive
+        ? `<p style="margin:0 0 14px;font-size:13px;color:#475569;">Please select <strong>${roleLabel}</strong> when signing in on the portal login screen.</p>
+           <a href="${escapeHtml(clientUrl)}/login" style="display:inline-block;background:#008C4A;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 22px;border-radius:8px;">
+             Sign In to ${roleLabel} Dashboard
+           </a>`
+        : `<p style="margin:0;font-size:14px;color:#475569;">Your account status is currently <strong>${escapeHtml(status)}</strong>. You will be able to access your dashboard once active.</p>`
+    }
+  `;
+
+  return sendBrandedMail({
+    to,
+    subject: `Welcome ${roleLabel} (${memberId}) — Account Enrolled`,
+    badgeText: `${roleLabel.toUpperCase()} ACCOUNT`,
+    badgeBg: '#dcfce7',
+    badgeColor: '#166534',
+    heading: `Welcome to ${roleLabel} Portal, ${name}!`,
+    bodyHtml,
+  });
+};
+
+export const sendInquiryStatusEmail = async ({
+  to,
+  name,
+  inquirySubject,
+  status,
+  adminNotes,
+  originalMessage,
+}) => {
+  const normalizedStatus = status || 'Reviewed';
+  const badgeMap = {
+    Resolved: { text: 'INQUIRY RESOLVED', bg: '#dcfce7', color: '#166534' },
+    Reviewed: { text: 'INQUIRY REVIEWED', bg: '#dbeafe', color: '#1d4ed8' },
+    New: { text: 'INQUIRY UPDATE', bg: '#fef3c7', color: '#92400e' },
+  };
+  const badge = badgeMap[normalizedStatus] || badgeMap.Reviewed;
+
+  const bodyHtml = `
+    <p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#334155;">
+      Dear <strong>${escapeHtml(name || 'Friend')}</strong>,
+    </p>
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#334155;">
+      Thank you for reaching out to us. Our secretariat team has updated the status of your inquiry regarding <strong>${escapeHtml(inquirySubject || 'General Inquiry')}</strong>.
+    </p>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px 18px;margin-bottom:16px;font-size:14px;line-height:1.75;color:#0f172a;">
+      <div><strong>Subject:</strong> ${escapeHtml(inquirySubject || 'General Inquiry')}</div>
+      <div><strong>Current Status:</strong> <span style="color:${badge.color};font-weight:700;">${escapeHtml(normalizedStatus)}</span></div>
+      ${adminNotes ? `<div style="margin-top:8px;"><strong>Secretariat Response / Notes:</strong><br/>${escapeHtml(adminNotes)}</div>` : ''}
+    </div>
+    ${
+      originalMessage
+        ? `<div style="font-size:13px;color:#64748b;border-left:3px solid #cbd5e1;padding-left:10px;margin:0 0 12px;">
+             <strong>Your Original Message:</strong><br/>${escapeHtml(originalMessage)}
+           </div>`
+        : ''
+    }
+  `;
+
+  return sendBrandedMail({
+    to,
+    subject: `Inquiry Update (${normalizedStatus}): ${inquirySubject || 'Your Message'}`,
+    badgeText: badge.text,
+    badgeBg: badge.bg,
+    badgeColor: badge.color,
+    heading: `Your Inquiry is ${normalizedStatus}`,
+    bodyHtml,
+  });
+};

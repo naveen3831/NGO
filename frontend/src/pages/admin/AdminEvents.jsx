@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import { recordAdminAction } from '../../services/auditService';
 import {
   Calendar,
@@ -79,8 +80,8 @@ const AdminEvents = () => {
   });
 
   // Fetch all events from API
-  const fetchEvents = async () => {
-    setLoading(true);
+  const fetchEvents = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const { data } = await API.get('/admin/events');
       setEvents(data || []);
@@ -89,11 +90,13 @@ const AdminEvents = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchEvents();
-  }, []);
+  }, [fetchEvents]);
+
+  useRealtimeRefresh('events', () => fetchEvents(true));
 
   // Helper: Format date for input[type="date"]
   const formatDateForInput = (dateVal) => {

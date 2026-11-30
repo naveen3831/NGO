@@ -1,11 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Clock, ShieldCheck, Globe, Share2, MessageCircle, Video, X } from 'lucide-react';
 import Logo from './Logo';
+import { getPublicWebsiteContent } from '../utils/siteContentCache';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
   const [legalModal, setLegalModal] = useState(null);
+  const [siteContent, setSiteContent] = useState(null);
+
+  useEffect(() => {
+    getPublicWebsiteContent()
+      .then((data) => setSiteContent(data))
+      .catch(() => {});
+  }, []);
 
   return (
     <footer className="eco-footer">
@@ -19,7 +27,7 @@ const Footer = () => {
               </Link>
             </div>
             <p className="footer-tagline">
-              Dedicated to preserving the divine purity, ecological vitality, and clean riverbanks of the sacred River Godavari through grassroots community action.
+              {siteContent?.tagline || 'Dedicated to preserving the divine purity, ecological vitality, and clean riverbanks of the sacred River Godavari through grassroots community action.'}
             </p>
             <div className="footer-org-badge">
               <ShieldCheck size={14} className="text-emerald-400 flex-shrink-0" />
@@ -90,23 +98,23 @@ const Footer = () => {
             <ul className="footer-contact-list">
               <li className="footer-contact-item">
                 <MapPin size={15} className="footer-contact-icon" />
-                <span>Godavari Bund Road, Opp. Kotilingala Ghat, Rajahmundry - 533101, AP</span>
+                <span>{siteContent?.contactInfo?.address || 'Godavari Bund Road, Opp. Kotilingala Ghat, Rajahmundry - 533101, AP'}</span>
               </li>
               <li className="footer-contact-item">
                 <Phone size={15} className="footer-contact-icon" />
-                <a href="tel:+919848012345" className="hover:text-emerald-300 transition">
-                  +91 98480 12345 / 0883 245 7890
+                <a href={`tel:${(siteContent?.contactInfo?.phone || '+919848012345').replace(/\s+/g, '')}`} className="hover:text-emerald-300 transition">
+                  {siteContent?.contactInfo?.phone || '+91 98480 12345'} / {siteContent?.contactInfo?.helpline || '0883 245 7890'}
                 </a>
               </li>
               <li className="footer-contact-item">
                 <Mail size={15} className="footer-contact-icon" />
-                <a href="mailto:contact@godhavari.org" className="hover:text-emerald-300 transition">
-                  contact@godhavari.org
+                <a href={`mailto:${siteContent?.contactInfo?.email || 'contact@godhavari.org'}`} className="hover:text-emerald-300 transition">
+                  {siteContent?.contactInfo?.email || 'contact@godhavari.org'}
                 </a>
               </li>
               <li className="footer-contact-item">
                 <Clock size={15} className="footer-contact-icon" />
-                <span>Mon – Sat: 9:00 AM – 6:00 PM</span>
+                <span>{siteContent?.contactInfo?.officeHours || 'Mon – Sat: 9:00 AM – 6:00 PM'}</span>
               </li>
             </ul>
           </div>

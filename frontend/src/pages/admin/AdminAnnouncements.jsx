@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import API from '../../services/api';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import { recordAdminAction } from '../../services/auditService';
 import { uploadImageToCloud } from '../../utils/imageUtils';
 import {
@@ -80,8 +81,8 @@ const AdminAnnouncements = () => {
     }
   };
 
-  const fetchAnnouncements = async () => {
-    setLoading(true);
+  const fetchAnnouncements = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const { data } = await API.get('/admin/announcements');
       setAnnouncements(data || []);
@@ -90,11 +91,13 @@ const AdminAnnouncements = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchAnnouncements();
-  }, []);
+  }, [fetchAnnouncements]);
+
+  useRealtimeRefresh('announcements', () => fetchAnnouncements(true));
 
   // 1. CREATE
   const handleCreateAnnouncement = async (e) => {

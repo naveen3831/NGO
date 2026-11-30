@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import API from '../../services/api';
 import {
   Calendar,
@@ -22,43 +23,50 @@ const MemberHome = () => {
   const [meetings, setMeetings] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        const [eventsRes, announcementsRes, meetingsRes] = await Promise.all([
-          API.get('/member/events'),
-          API.get('/member/announcements'),
-          API.get('/member/meetings').catch(() => ({ data: [] })),
-        ]);
+  const fetchDashboardData = useCallback(async () => {
+    try {
+      const [eventsRes, announcementsRes, meetingsRes] = await Promise.all([
+        API.get('/member/events'),
+        API.get('/member/announcements'),
+        API.get('/member/meetings').catch(() => ({ data: [] })),
+      ]);
 
-        const eventsData = Array.isArray(eventsRes.data)
-          ? eventsRes.data
-          : Array.isArray(eventsRes.data?.events)
-          ? eventsRes.data.events
-          : [];
-        setEvents(eventsData);
+      const eventsData = Array.isArray(eventsRes.data)
+        ? eventsRes.data
+        : Array.isArray(eventsRes.data?.events)
+        ? eventsRes.data.events
+        : [];
+      setEvents(eventsData);
 
-        const announcementsData = Array.isArray(announcementsRes.data)
-          ? announcementsRes.data
-          : Array.isArray(announcementsRes.data?.announcements)
-          ? announcementsRes.data.announcements
-          : [];
-        setAnnouncements(announcementsData);
+      const announcementsData = Array.isArray(announcementsRes.data)
+        ? announcementsRes.data
+        : Array.isArray(announcementsRes.data?.announcements)
+        ? announcementsRes.data.announcements
+        : [];
+      setAnnouncements(announcementsData);
 
-        const meetingsData = Array.isArray(meetingsRes.data) ? meetingsRes.data : [];
-        setMeetings(meetingsData);
-      } catch (err) {
-        console.error('Error fetching member dashboard data:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDashboardData();
+      const meetingsData = Array.isArray(meetingsRes.data) ? meetingsRes.data : [];
+      setMeetings(meetingsData);
+    } catch (err) {
+      console.error('Error fetching member dashboard data:', err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const isVolunteer = user?.role?.toLowerCase() === 'volunteer';
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  useRealtimeRefresh(['events', 'announcements', 'meetings', 'members', 'memberships'], () => {
+    fetchDashboardData();
+  });
+
+  const isVolunteer = ['volunteer', 'general volunteer', 'general_volunteer'].includes(
+    (user?.role || '').toLowerCase()
+  );
   const roleLabel = isVolunteer ? 'Volunteer' : 'Member';
+  const basePath = isVolunteer ? '/volunteer' : '/member';
 
   const upcomingEvents = events.slice(0, 3).map((evt, idx) => {
     const d = new Date(evt.date);
@@ -147,27 +155,27 @@ const MemberHome = () => {
         </div>
 
         <div className="eco-quick-actions-grid">
-          <Link to="/member/drives" className="eco-quick-action-tile">
+          <Link to={`${basePath}/drives`} className="eco-quick-action-tile">
             <Calendar size={22} className="tile-icon" />
             <span className="tile-text">Drives &amp; Events</span>
           </Link>
 
-          <Link to="/member/meetings" className="eco-quick-action-tile">
+          <Link to={`${basePath}/meetings`} className="eco-quick-action-tile">
             <Users size={22} className="tile-icon" />
             <span className="tile-text">Meetings</span>
           </Link>
 
-          <Link to="/member/announcements" className="eco-quick-action-tile">
+          <Link to={`${basePath}/announcements`} className="eco-quick-action-tile">
             <Megaphone size={22} className="tile-icon" />
             <span className="tile-text">Announcements</span>
           </Link>
 
-          <Link to="/member/card" className="eco-quick-action-tile">
+          <Link to={`${basePath}/card`} className="eco-quick-action-tile">
             <CreditCard size={22} className="tile-icon" />
             <span className="tile-text">Digital ID Card</span>
           </Link>
 
-          <Link to="/member/profile" className="eco-quick-action-tile">
+          <Link to={`${basePath}/profile`} className="eco-quick-action-tile">
             <User size={22} className="tile-icon" />
             <span className="tile-text">My Profile</span>
           </Link>
@@ -183,7 +191,7 @@ const MemberHome = () => {
               <Megaphone size={18} className="text-emerald-icon" />
               <h3>Latest Announcements</h3>
             </div>
-            <Link to="/member/announcements" className="eco-card-view-all-link">
+            <Link to={`${basePath}/announcements`} className="eco-card-view-all-link">
               View All <ArrowRight size={14} />
             </Link>
           </div>
@@ -222,7 +230,7 @@ const MemberHome = () => {
               <Calendar size={18} className="text-emerald-icon" />
               <h3>Upcoming Drives &amp; Events</h3>
             </div>
-            <Link to="/member/drives" className="eco-card-view-all-link">
+            <Link to={`${basePath}/drives`} className="eco-card-view-all-link">
               View All <ArrowRight size={14} />
             </Link>
           </div>

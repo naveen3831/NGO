@@ -7,6 +7,8 @@ import {
   uploadImageToCloudinary,
   deleteImageFromCloudinary,
 } from '../utils/cloudinaryService.js';
+import { sendInquiryStatusEmail } from '../utils/emailService.js';
+import { emitRealtimeUpdate } from '../utils/socket.js';
 
 // @desc    Submit contact message from public Contact Us form
 // @route   POST /api/v1/public/contact
@@ -26,6 +28,7 @@ export const submitContactMessage = async (req, res, next) => {
       message: message.trim(),
     });
 
+    emitRealtimeUpdate('contacts', 'created', created._id);
     res.status(201).json({
       message: 'Message received. Our secretariat will respond shortly.',
       contact: created,
@@ -58,12 +61,31 @@ export const updateContactMessageStatus = async (req, res, next) => {
         ...(req.body.status && { status: req.body.status }),
         ...(req.body.adminNotes !== undefined && { adminNotes: req.body.adminNotes }),
       },
-      { new: true }
+      { new: true, runValidators: true }
     );
     if (!updated) {
       return res.status(404).json({ message: 'Contact message not found' });
     }
-    res.json(updated);
+
+    let emailSent = false;
+    if (updated.email && process.env.SMTP_USER) {
+      try {
+        await sendInquiryStatusEmail({
+          to: updated.email,
+          name: updated.name,
+          inquirySubject: updated.subject,
+          status: updated.status,
+          adminNotes: updated.adminNotes,
+          originalMessage: updated.message,
+        });
+        emailSent = true;
+      } catch (mailErr) {
+        console.warn('Inquiry status email failed:', mailErr.message);
+      }
+    }
+
+    emitRealtimeUpdate('contacts', 'updated', updated._id);
+    res.json({ ...updated.toObject(), emailSent });
   } catch (error) {
     next(error);
   }
@@ -78,6 +100,7 @@ export const deleteContactMessage = async (req, res, next) => {
     if (!deleted) {
       return res.status(404).json({ message: 'Contact message not found' });
     }
+    emitRealtimeUpdate('contacts', 'deleted', req.params.id);
     res.json({ message: 'Contact message deleted' });
   } catch (error) {
     next(error);
@@ -122,7 +145,50 @@ export const createGalleryItem = async (req, res, next) => {
       createdBy: req.user?._id,
     });
 
+    emitRealtimeUpdate('gallery', 'created', item._id);
     res.status(201).json(item);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update gallery photo (Admin)
+// @route   PUT/PATCH /api/v1/admin/gallery/:id
+// @access  Private (Admin)
+export const updateGalleryItem = async (req, res, next) => {
+  try {
+    const item = await GalleryItem.findById(req.params.id);
+    if (!item) {
+      return res.status(404).json({ message: 'Gallery photo not found' });
+    }
+
+    const { title, category, imageUrl, location, dateLabel, caption } = req.body;
+    if (title !== undefined) {
+      if (!String(title).trim()) {
+        return res.status(400).json({ message: 'Photo title cannot be empty' });
+      }
+      item.title = String(title).trim();
+    }
+    if (category !== undefined) item.category = category;
+    if (location !== undefined) item.location = String(location).trim();
+    if (dateLabel !== undefined) item.dateLabel = String(dateLabel).trim();
+    if (caption !== undefined) item.caption = String(caption).trim();
+
+    if (imageUrl && String(imageUrl).trim() && String(imageUrl).trim() !== item.imageUrl) {
+      const uploaded = await uploadImageToCloudinary(String(imageUrl).trim(), { folder: 'gallery' });
+      if (!uploaded.url) {
+        return res.status(400).json({ message: 'Failed to store updated photo in Cloudinary' });
+      }
+      if (item.imageUrl && item.imageUrl !== uploaded.url) {
+        await deleteImageFromCloudinary(item.cloudinaryPublicId || item.imageUrl);
+      }
+      item.imageUrl = uploaded.url;
+      item.cloudinaryPublicId = uploaded.publicId || '';
+    }
+
+    const updated = await item.save();
+    emitRealtimeUpdate('gallery', 'updated', updated._id);
+    res.json(updated);
   } catch (error) {
     next(error);
   }
@@ -138,6 +204,7 @@ export const deleteGalleryItem = async (req, res, next) => {
       return res.status(404).json({ message: 'Gallery photo not found' });
     }
     await deleteImageFromCloudinary(deleted.cloudinaryPublicId || deleted.imageUrl);
+    emitRealtimeUpdate('gallery', 'deleted', req.params.id);
     res.json({ message: 'Gallery photo deleted' });
   } catch (error) {
     next(error);
@@ -168,6 +235,7 @@ export const createDonation = async (req, res, next) => {
       message: message ? message.trim() : '',
     });
 
+    emitRealtimeUpdate('donations', 'created', donation._id);
     res.status(201).json({
       message: 'Thank you for supporting River Godavari conservation!',
       donation,
@@ -198,6 +266,7 @@ export const deleteDonation = async (req, res, next) => {
     if (!deleted) {
       return res.status(404).json({ message: 'Donation record not found' });
     }
+    emitRealtimeUpdate('donations', 'deleted', req.params.id);
     res.json({ message: 'Donation record removed' });
   } catch (error) {
     next(error);
