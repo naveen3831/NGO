@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import UserAvatar from '../../components/UserAvatar';
 import { hasCustomPortrait } from '../../components/OfficialIdCard';
 import { compressPortraitImage } from '../../utils/imageUtils';
@@ -20,9 +21,17 @@ import {
 } from 'lucide-react';
 
 const MemberProfile = () => {
-  const { user, membership, updateAvatar } = useAuth();
+  const { user, membership, updateAvatar, refreshProfile } = useAuth();
   const [photoStatus, setPhotoStatus] = useState({ type: '', message: '' });
   const [savingPhoto, setSavingPhoto] = useState(false);
+
+  useEffect(() => {
+    refreshProfile?.();
+  }, [refreshProfile]);
+
+  useRealtimeRefresh(['members', 'memberships', 'users', 'profile', 'website'], () => {
+    refreshProfile?.();
+  });
 
   const isVolunteer = user?.role?.toLowerCase() === 'volunteer';
   const roleLabel = isVolunteer ? 'Volunteer' : 'Member';
