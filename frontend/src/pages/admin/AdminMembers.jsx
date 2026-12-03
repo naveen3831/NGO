@@ -25,7 +25,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit2,
-  Eye,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -2306,15 +2305,6 @@ const AdminMembers = () => {
                               className="ref-actions-container"
                               style={{ justifyContent: 'center', flexWrap: 'wrap', gap: '0.3rem' }}
                             >
-                              <button
-                                type="button"
-                                onClick={() => openViewModal(m)}
-                                className="ref-act-btn view"
-                                title="View & Verify Complete Details"
-                                aria-label="View Details"
-                              >
-                                <Eye size={13} />
-                              </button>
                               {['Pending', 'Pending Approval'].includes(status) && (
                                 <>
                                   <button
@@ -2474,15 +2464,6 @@ const AdminMembers = () => {
                             <div className="ref-actions-container" style={{ justifyContent: 'center' }}>
                               <button
                                 type="button"
-                                onClick={() => openViewModal(m)}
-                                className="ref-act-btn view"
-                                title="View Member Dossier"
-                                aria-label="View Details"
-                              >
-                                <Eye size={13} />
-                              </button>
-                              <button
-                                type="button"
                                 onClick={() => openEditModal(m)}
                                 className="ref-act-btn edit"
                                 title="Edit Member Profile"
@@ -2615,15 +2596,6 @@ const AdminMembers = () => {
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="ref-actions-container" style={{ justifyContent: 'center' }}>
-                              <button
-                                type="button"
-                                onClick={() => openViewModal(m)}
-                                className="ref-act-btn view"
-                                title="View Membership Dossier"
-                                aria-label="View Details"
-                              >
-                                <Eye size={13} />
-                              </button>
                               <button
                                 type="button"
                                 onClick={() => openEditModal(m)}
