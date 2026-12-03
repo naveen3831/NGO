@@ -1508,16 +1508,6 @@ const AdminMembers = () => {
                 <Edit2 size={13} />
                 <span>Edit Profile</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setShowViewModal(false)}
-                className="ref-btn-refresh"
-                style={{ fontSize: '0.82rem', padding: '0.5rem 1rem', cursor: 'pointer' }}
-              >
-                <X size={15} />
-                <span>Close</span>
-              </button>
             </div>
           </div>
 
@@ -2107,13 +2097,13 @@ const AdminMembers = () => {
                 <>
                   <thead>
                     <tr>
-                      <th style={{ minWidth: '230px' }}>MEMBER &amp; PROFILE DETAILS</th>
-                      <th style={{ minWidth: '130px' }}>MEMBER ID</th>
-                      <th style={{ minWidth: '210px' }}>CONTACT &amp; ADDRESS</th>
-                      <th style={{ minWidth: '150px', textAlign: 'center' }}>MEMBERSHIP TIER</th>
-                      <th style={{ minWidth: '115px', textAlign: 'center' }}>STATUS</th>
-                      <th style={{ minWidth: '125px' }}>VALIDITY &amp; FEE</th>
-                      <th style={{ minWidth: '130px', textAlign: 'center' }}>ACTIONS</th>
+                      <th style={{ width: '21%' }}>MEMBER &amp; PROFILE DETAILS</th>
+                      <th style={{ width: '12%' }}>MEMBER ID</th>
+                      <th style={{ width: '20%' }}>CONTACT &amp; ADDRESS</th>
+                      <th style={{ width: '14%', textAlign: 'center' }}>MEMBERSHIP TIER</th>
+                      <th style={{ width: '10%', textAlign: 'center' }}>STATUS</th>
+                      <th style={{ width: '11%' }}>VALIDITY &amp; FEE</th>
+                      <th style={{ width: '12%', textAlign: 'center' }}>ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2385,7 +2375,7 @@ const AdminMembers = () => {
                       <th style={{ minWidth: '220px' }}>CONTACT INFORMATION</th>
                       <th style={{ minWidth: '145px', textAlign: 'center' }}>MEMBERSHIP TIER</th>
                       <th style={{ minWidth: '115px', textAlign: 'center' }}>STATUS</th>
-                      <th style={{ minWidth: '125px', textAlign: 'center' }}>ACTIONS</th>
+                      <th style={{ width: '14%', textAlign: 'center' }}>ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2529,7 +2519,7 @@ const AdminMembers = () => {
                       <th style={{ minWidth: '115px', textAlign: 'center' }}>STATUS</th>
                       <th style={{ minWidth: '120px' }}>VALID UNTIL</th>
                       <th style={{ minWidth: '145px' }}>FEE &amp; PAYMENT</th>
-                      <th style={{ minWidth: '125px', textAlign: 'center' }}>ACTIONS</th>
+                      <th style={{ width: '14%', textAlign: 'center' }}>ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody>

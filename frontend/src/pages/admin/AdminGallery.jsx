@@ -235,15 +235,17 @@ const AdminGallery = () => {
               Create, preview, edit, and remove NGO gallery photos stored on Cloudinary &amp; MongoDB.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowCreateForm((prev) => !prev)}
-            className="btn btn-primary"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-          >
-            {showCreateForm ? <X size={16} /> : <Plus size={16} />}
-            <span>{showCreateForm ? 'Close Form' : 'Add Gallery Photo'}</span>
-          </button>
+          {!showCreateForm && (
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(true)}
+              className="btn btn-primary"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+            >
+              <Plus size={16} />
+              <span>Add Gallery Photo</span>
+            </button>
+          )}
         </div>
 
         {/* Create Photo Form */}

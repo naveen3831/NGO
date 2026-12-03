@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 const MemberHome = () => {
-  const { user, membership } = useAuth();
+  const { user, membership, refreshProfile } = useAuth();
   const [events, setEvents] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [meetings, setMeetings] = useState([]);
@@ -60,6 +60,7 @@ const MemberHome = () => {
 
   useRealtimeRefresh(['events', 'announcements', 'meetings', 'members', 'memberships'], () => {
     fetchDashboardData();
+    refreshProfile?.();
   });
 
   const isVolunteer = ['volunteer', 'general volunteer', 'general_volunteer'].includes(
