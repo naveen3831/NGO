@@ -4,10 +4,10 @@ import API from '../services/api';
 import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
 import PreFooterCTA from '../components/PreFooterCTA';
-import eventsScheduleCleanImg from '../assets/events-schedule-clean.jpg';
-import eventsScheduleMeetImg from '../assets/events-schedule-meet.jpg';
-import eventsSchedulePlantImg from '../assets/events-schedule-plant.jpg';
-import galleryAwarePledgeImg from '../assets/gallery-aware-pledge.jpg';
+const eventsScheduleCleanImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725033/godhavari-ngo/assets/events-schedule-clean.jpg';
+const eventsScheduleMeetImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725032/godhavari-ngo/assets/events-schedule-meet.jpg';
+const eventsSchedulePlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725035/godhavari-ngo/assets/events-schedule-plant.jpg';
+const galleryAwarePledgeImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725037/godhavari-ngo/assets/gallery-aware-pledge.jpg';
 import { MapPin, ArrowRight } from 'lucide-react';
 
 const curatedEvents = [

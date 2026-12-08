@@ -1,13 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import schoolUniqueHeroImg from '../../assets/school-unique-hero.jpg';
-import schoolUniqueCertImg from '../../assets/school-unique-cert.jpg';
-import schoolUniqueCampusImg from '../../assets/school-unique-campus.jpg';
-import schoolUniqueScienceImg from '../../assets/school-unique-science.jpg';
-import schoolUniqueWasteImg from '../../assets/school-unique-waste.jpg';
-import schoolUniqueClubImg from '../../assets/school-unique-club.jpg';
-import schoolUniquePlantingImg from '../../assets/school-unique-planting.jpg';
-
+const schoolUniqueHeroImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725158/godhavari-ngo/assets/school-unique-hero.jpg';
+const schoolUniqueCertImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725156/godhavari-ngo/assets/school-unique-cert.jpg';
+const schoolUniqueCampusImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725153/godhavari-ngo/assets/school-unique-campus.jpg';
+const schoolUniqueScienceImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725165/godhavari-ngo/assets/school-unique-science.jpg';
+const schoolUniqueWasteImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725164/godhavari-ngo/assets/school-unique-waste.jpg';
+const schoolUniqueClubImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725157/godhavari-ngo/assets/school-unique-club.jpg';
+const schoolUniquePlantingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725162/godhavari-ngo/assets/school-unique-planting.jpg';
 import { 
   GraduationCap, 
   Award, 

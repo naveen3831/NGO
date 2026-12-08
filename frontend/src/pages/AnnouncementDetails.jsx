@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import API from '../services/api';
 import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
-import announceStreamNewsImg from '../assets/announce-stream-news.jpg';
+const announceStreamNewsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724997/godhavari-ngo/assets/announce-stream-news.jpg';
 import { enhanceCloudinaryUrl } from '../utils/imageUtils';
 import { ArrowLeft, Calendar, Megaphone, ShieldCheck } from 'lucide-react';
 

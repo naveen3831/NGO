@@ -1,11 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import campaignUniqueTheatreImg from '../../assets/campaign-unique-theatre.jpg';
-import campaignUniqueCyclothonImg from '../../assets/campaign-unique-cyclothon.jpg';
-import campaignUniquePledgeImg from '../../assets/campaign-unique-pledge.jpg';
-import campaignUniqueMuralImg from '../../assets/campaign-unique-mural.jpg';
-import campaignUniqueTroupeImg from '../../assets/campaign-unique-troupe.jpg';
-
+const campaignUniqueTheatreImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725018/godhavari-ngo/assets/campaign-unique-theatre.jpg';
+const campaignUniqueCyclothonImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725016/godhavari-ngo/assets/campaign-unique-cyclothon.jpg';
+const campaignUniquePledgeImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725017/godhavari-ngo/assets/campaign-unique-pledge.jpg';
+const campaignUniqueMuralImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725018/godhavari-ngo/assets/campaign-unique-mural.jpg';
+const campaignUniqueTroupeImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725020/godhavari-ngo/assets/campaign-unique-troupe.jpg';
 import { 
   Sparkles, 
   Megaphone, 

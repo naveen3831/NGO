@@ -118,8 +118,7 @@ export const deleteImageFromCloudinary = async (urlOrPublicId) => {
   if (!urlOrPublicId || !isCloudinaryConfigured()) return false;
   const publicId = isCloudinaryUrl(urlOrPublicId)
     ? extractCloudinaryPublicId(urlOrPublicId)
-    : urlOrPublicId;
-
+    : String(urlOrPublicId).trim();
   if (!publicId) return false;
 
   try {
@@ -133,12 +132,12 @@ export const deleteImageFromCloudinary = async (urlOrPublicId) => {
     formData.append('timestamp', String(timestamp));
     formData.append('signature', signature);
 
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
       method: 'POST',
       body: formData,
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(20000),
     });
-    return res.ok;
+    return response.ok;
   } catch {
     return false;
   }

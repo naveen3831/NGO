@@ -1,16 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import godavariVolunteerMeetingsImg from '../../assets/godavari-volunteer-meetings.jpg';
-import meetingBriefingImg from '../../assets/meeting-briefing.jpg';
-import meetingStrategyImg from '../../assets/meeting-strategy.jpg';
-import meetingYouthImg from '../../assets/meeting-youth.jpg';
-import meetingConventionImg from '../../assets/meeting-convention.jpg';
-import meetingPathwayImg from '../../assets/meeting-pathway.jpg';
-import meetingVenueImg from '../../assets/meeting-venue.jpg';
-import meetingGalleryBriefingImg from '../../assets/meeting-gallery-briefing.jpg';
-import meetingGalleryPlanningImg from '../../assets/meeting-gallery-planning.jpg';
-import meetingGalleryRecognitionImg from '../../assets/meeting-gallery-recognition.jpg';
-
+const godavariVolunteerMeetingsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725068/godhavari-ngo/assets/godavari-volunteer-meetings.jpg';
+const meetingBriefingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725084/godhavari-ngo/assets/meeting-briefing.jpg';
+const meetingStrategyImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725091/godhavari-ngo/assets/meeting-strategy.jpg';
+const meetingYouthImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725092/godhavari-ngo/assets/meeting-youth.jpg';
+const meetingConventionImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725084/godhavari-ngo/assets/meeting-convention.jpg';
+const meetingPathwayImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725088/godhavari-ngo/assets/meeting-pathway.jpg';
+const meetingVenueImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725089/godhavari-ngo/assets/meeting-venue.jpg';
+const meetingGalleryBriefingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725086/godhavari-ngo/assets/meeting-gallery-briefing.jpg';
+const meetingGalleryPlanningImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725087/godhavari-ngo/assets/meeting-gallery-planning.jpg';
+const meetingGalleryRecognitionImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725087/godhavari-ngo/assets/meeting-gallery-recognition.jpg';
 import { 
   Sparkles, 
   Users, 

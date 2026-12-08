@@ -5,9 +5,9 @@ import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
 import PreFooterCTA from '../components/PreFooterCTA';
 import { enhanceCloudinaryUrl } from '../utils/imageUtils';
-import announceStreamNewsImg from '../assets/announce-stream-news.jpg';
-import eventsScheduleCleanImg from '../assets/events-schedule-clean.jpg';
-import heroPlantImg from '../assets/hero-plant.jpg';
+const announceStreamNewsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724997/godhavari-ngo/assets/announce-stream-news.jpg';
+const eventsScheduleCleanImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725033/godhavari-ngo/assets/events-schedule-clean.jpg';
+const heroPlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725077/godhavari-ngo/assets/hero-plant.jpg';
 import {
   ArrowRight,
   Calendar,

@@ -2054,33 +2054,7 @@ const AdminMembers = () => {
         </div>
       </div>
 
-      {/* 5. Clean View Switcher Navigation Tabs */}
-      <div className="ref-tab-nav">
-        <button
-          type="button"
-          onClick={() => setActiveTab('all')}
-          className={`ref-tab-btn ${activeTab === 'all' ? 'active' : ''}`}
-        >
-          <Sparkles size={14} />
-          <span>Unified Registry (All Details)</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('directory')}
-          className={`ref-tab-btn ${activeTab === 'directory' ? 'active' : ''}`}
-        >
-          <Users size={14} />
-          <span>Directory & Profiles</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('membership')}
-          className={`ref-tab-btn ${activeTab === 'membership' ? 'active' : ''}`}
-        >
-          <CreditCard size={14} />
-          <span>Tiers & Renewals</span>
-        </button>
-      </div>
+      {/* 5. Members Data Table */}
 
       {/* 6. Comprehensive Members & Membership Data Table */}
       <div className="ref-table-card">
@@ -2107,12 +2081,11 @@ const AdminMembers = () => {
                 <>
                   <thead>
                     <tr>
-                      <th style={{ minWidth: '230px' }}>MEMBER &amp; PROFILE DETAILS</th>
+                      <th style={{ minWidth: '210px' }}>MEMBER</th>
                       <th style={{ minWidth: '130px' }}>MEMBER ID</th>
-                      <th style={{ minWidth: '210px' }}>CONTACT &amp; ADDRESS</th>
+                      <th style={{ minWidth: '200px' }}>CONTACT</th>
                       <th style={{ minWidth: '150px', textAlign: 'center' }}>MEMBERSHIP TIER</th>
                       <th style={{ minWidth: '115px', textAlign: 'center' }}>STATUS</th>
-                      <th style={{ minWidth: '125px' }}>VALIDITY &amp; FEE</th>
                       <th style={{ minWidth: '130px', textAlign: 'center' }}>ACTIONS</th>
                     </tr>
                   </thead>
@@ -2131,7 +2104,7 @@ const AdminMembers = () => {
                           style={{ cursor: 'pointer' }}
                           title="Click to view full member details"
                         >
-                          {/* 1. Member & Profile Details */}
+                          {/* 1. Member Basic Details */}
                           <td>
                             <div
                               className="ref-profile-cell"
@@ -2147,46 +2120,24 @@ const AdminMembers = () => {
                                   <span className="ref-member-name hover:text-emerald-700 transition">
                                     {m.name}
                                   </span>
-                                  {m.bloodGroup && (
-                                    <span className="ref-tag-pill">{m.bloodGroup}</span>
-                                  )}
                                 </div>
                                 <div className="ref-member-role">
                                   {(m.role || '').toLowerCase().includes('volunteer')
                                     ? 'Volunteer'
                                     : 'Member'}
                                 </div>
-                                {(m.occupation || m.gender || m.dateOfBirth) && (
-                                  <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '2px', lineHeight: 1.35 }}>
-                                    {m.occupation && <div>{m.occupation}</div>}
-                                    {(m.gender || m.dateOfBirth) && (
-                                      <div style={{ color: '#64748b' }}>
-                                        {[m.gender, m.dateOfBirth ? `DOB: ${m.dateOfBirth}` : '']
-                                          .filter(Boolean)
-                                          .join(' • ')}
-                                      </div>
-                                    )}
-                                  </div>
-                                )}
                               </div>
                             </div>
                           </td>
 
-                          {/* 2. Member ID & Registration Date */}
+                          {/* 2. Member ID */}
                           <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start' }}>
-                              <span className="ref-id-pill">
-                                {m.memberId || m.membership?.membershipNumber || 'N/A'}
-                              </span>
-                              {m.createdAt && (
-                                <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
-                                  Reg: {new Date(m.createdAt).toLocaleDateString('en-IN')}
-                                </span>
-                              )}
-                            </div>
+                            <span className="ref-id-pill">
+                              {m.memberId || m.membership?.membershipNumber || 'N/A'}
+                            </span>
                           </td>
 
-                          {/* 3. Contact Information & Address */}
+                          {/* 3. Basic Contact Information */}
                           <td>
                             <div className="ref-contact-col">
                               <div className="ref-contact-item" title={m.email}>
@@ -2197,12 +2148,6 @@ const AdminMembers = () => {
                                 <Phone size={12} className="text-slate-400 flex-shrink-0" />
                                 <span>{m.phone || 'Not provided'}</span>
                               </div>
-                              {fullAddress && (
-                                <div className="ref-contact-item ref-contact-sub" title={fullAddress}>
-                                  <MapPin size={12} className="text-slate-400 flex-shrink-0" />
-                                  <span>{fullAddress}</span>
-                                </div>
-                              )}
                             </div>
                           </td>
 
@@ -2288,26 +2233,7 @@ const AdminMembers = () => {
                             </div>
                           </td>
 
-                          {/* 6. Validity & Fee (Compact, Crisp, Never Broken) */}
-                          <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
-                              <span className="text-xs font-semibold text-slate-800 whitespace-nowrap">
-                                {m.membership?.validTo
-                                  ? new Date(m.membership.validTo).toLocaleDateString()
-                                  : tier === 'Life Member'
-                                  ? 'Lifetime'
-                                  : '1/1/2051'}
-                              </span>
-                              <span className="text-xs font-bold text-emerald-700 whitespace-nowrap">
-                                ₹{(m.membership?.feePaid ?? (tier === 'Life Member' ? 5000 : 500)).toLocaleString()}{' '}
-                                <span className="text-[11px] font-semibold text-emerald-600">
-                                  • {m.membership?.paymentStatus || 'Paid'}
-                                </span>
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* 7. Actions */}
+                          {/* 6. Actions */}
                           <td
                             style={{ textAlign: 'center' }}
                             onClick={(e) => e.stopPropagation()}
@@ -2316,15 +2242,6 @@ const AdminMembers = () => {
                               className="ref-actions-container"
                               style={{ justifyContent: 'center', flexWrap: 'wrap', gap: '0.3rem' }}
                             >
-                              <button
-                                type="button"
-                                onClick={() => openViewModal(m)}
-                                className="ref-act-btn view"
-                                title="View & Verify Complete Details"
-                                aria-label="View Details"
-                              >
-                                <Eye size={13} />
-                              </button>
                               {['Pending', 'Pending Approval'].includes(status) && (
                                 <>
                                   <button

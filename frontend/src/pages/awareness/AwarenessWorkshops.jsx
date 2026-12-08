@@ -1,14 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import workshopUniqueHeroImg from '../../assets/workshop-unique-hero.jpg';
-import workshopUniqueCompostImg from '../../assets/workshop-unique-compost.jpg';
-import workshopUniqueLeafplateImg from '../../assets/workshop-unique-leafplate.jpg';
-import workshopUniqueMerchantImg from '../../assets/workshop-unique-merchant.jpg';
-import workshopUniqueBinsImg from '../../assets/workshop-unique-bins.jpg';
-import workshopUniquePressImg from '../../assets/workshop-unique-press.jpg';
-import workshopUniqueFloralImg from '../../assets/workshop-unique-floral.jpg';
-import workshopUniquePotterImg from '../../assets/workshop-unique-potter.jpg';
-
+const workshopUniqueHeroImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725203/godhavari-ngo/assets/workshop-unique-hero.jpg';
+const workshopUniqueCompostImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725198/godhavari-ngo/assets/workshop-unique-compost.jpg';
+const workshopUniqueLeafplateImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725202/godhavari-ngo/assets/workshop-unique-leafplate.jpg';
+const workshopUniqueMerchantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725201/godhavari-ngo/assets/workshop-unique-merchant.jpg';
+const workshopUniqueBinsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725195/godhavari-ngo/assets/workshop-unique-bins.jpg';
+const workshopUniquePressImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725205/godhavari-ngo/assets/workshop-unique-press.jpg';
+const workshopUniqueFloralImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725200/godhavari-ngo/assets/workshop-unique-floral.jpg';
+const workshopUniquePotterImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725204/godhavari-ngo/assets/workshop-unique-potter.jpg';
 import { 
   Users, 
   Recycle, 

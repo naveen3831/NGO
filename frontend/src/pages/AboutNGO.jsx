@@ -3,21 +3,21 @@ import { Link } from 'react-router-dom';
 import HeroBanner from '../components/HeroBanner';
 import PreFooterCTA from '../components/PreFooterCTA';
 import { getPublicWebsiteContent } from '../utils/siteContentCache';
-import heroPlantImg from '../assets/hero-plant.jpg';
-import godavariCleanupImg from '../assets/godavari-cleanup.jpg';
-import godavariMissionHeroImg from '../assets/godavari-mission-hero.jpg';
-import aboutWhoWeAreImg from '../assets/about-who-we-are.jpg';
-import aboutOurPurposeImg from '../assets/about-our-purpose.jpg';
-import aboutWorkCleanupImg from '../assets/about-work-cleanup.jpg';
-import aboutWorkAwarenessImg from '../assets/about-work-awareness.jpg';
-import aboutWorkPlantationImg from '../assets/about-work-plantation.jpg';
-import aboutPillarCleanlinessImg from '../assets/about-pillar-cleanliness.jpg';
-import aboutPillarAwarenessImg from '../assets/about-pillar-awareness.jpg';
-import aboutPillarCommunityImg from '../assets/about-pillar-community.jpg';
-import aboutPillarPracticesImg from '../assets/about-pillar-practices.jpg';
-import aboutPillarCollectiveImg from '../assets/about-pillar-collective.jpg';
-import aboutApproachImg from '../assets/about-approach.jpg';
-import aboutCommitmentImg from '../assets/about-commitment.jpg';
+const heroPlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725077/godhavari-ngo/assets/hero-plant.jpg';
+const godavariCleanupImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725055/godhavari-ngo/assets/godavari-cleanup.jpg';
+const godavariMissionHeroImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725060/godhavari-ngo/assets/godavari-mission-hero.jpg';
+const aboutWhoWeAreImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724966/godhavari-ngo/assets/about-who-we-are.jpg';
+const aboutOurPurposeImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724957/godhavari-ngo/assets/about-our-purpose.jpg';
+const aboutWorkCleanupImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724970/godhavari-ngo/assets/about-work-cleanup.jpg';
+const aboutWorkAwarenessImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724968/godhavari-ngo/assets/about-work-awareness.jpg';
+const aboutWorkPlantationImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724970/godhavari-ngo/assets/about-work-plantation.jpg';
+const aboutPillarCleanlinessImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724960/godhavari-ngo/assets/about-pillar-cleanliness.jpg';
+const aboutPillarAwarenessImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724959/godhavari-ngo/assets/about-pillar-awareness.jpg';
+const aboutPillarCommunityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724964/godhavari-ngo/assets/about-pillar-community.jpg';
+const aboutPillarPracticesImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724967/godhavari-ngo/assets/about-pillar-practices.jpg';
+const aboutPillarCollectiveImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724961/godhavari-ngo/assets/about-pillar-collective.jpg';
+const aboutApproachImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724955/godhavari-ngo/assets/about-approach.jpg';
+const aboutCommitmentImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724956/godhavari-ngo/assets/about-commitment.jpg';
 import { 
   Users, 
   Target, 

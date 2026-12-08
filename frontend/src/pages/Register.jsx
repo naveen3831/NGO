@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import HeroBanner from '../components/HeroBanner';
-import heroPlantImg from '../assets/hero-plant.jpg';
+const heroPlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725077/godhavari-ngo/assets/hero-plant.jpg';
 import { PortraitUploadField } from '../components/UserAvatar';
 import { AlertCircle, ArrowRight, ArrowLeft, CheckCircle2, HeartHandshake, Award } from 'lucide-react';
 

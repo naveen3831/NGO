@@ -215,44 +215,140 @@ const AdminGallery = () => {
     );
   }
 
-  return (
-    <div style={{ padding: '1.5rem' }}>
-      {feedback.text && (
-        <div className={`ref-alert-banner ${feedback.type === 'error' ? 'ref-alert-error' : ''}`} style={{ marginBottom: '1rem' }}>
-          <div className="ref-alert-left"><span>{feedback.text}</span></div>
-          <button type="button" onClick={() => setFeedback({ type: '', text: '' })} className="ref-alert-dismiss">Dismiss &times;</button>
-        </div>
-      )}
-
-      {/* Top Toolbar Card: Search, Category Filters, + Add Button */}
-      <div className="clean-content-box" style={{ marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: showCreateForm ? '1.25rem' : '0' }}>
-          <div>
-            <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#064e3b', margin: '0 0 0.2rem' }}>
-              <ImageIcon size={20} /> Gallery Management ({items.length})
-            </h2>
-            <p style={{ margin: 0, fontSize: '0.84rem', color: '#64748b' }}>
-              Create, preview, edit, and remove NGO gallery photos stored on Cloudinary &amp; MongoDB.
-            </p>
-          </div>
+  if (viewTarget) {
+    return (
+      <div style={{ padding: '1.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
           <button
             type="button"
-            onClick={() => setShowCreateForm((prev) => !prev)}
-            className="btn btn-primary"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+            onClick={() => setViewTarget(null)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              padding: '0.55rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              background: '#ffffff',
+              color: '#0f172a',
+              fontSize: '0.85rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
           >
-            {showCreateForm ? <X size={16} /> : <Plus size={16} />}
-            <span>{showCreateForm ? 'Close Form' : 'Add Gallery Photo'}</span>
+            &larr; Return to Gallery
           </button>
+          <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>
+            Gallery &bull; Photo Details
+          </span>
         </div>
 
-        {/* Create Photo Form */}
-        {showCreateForm && (
+        <div
+          style={{
+            background: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '16px',
+            overflow: 'hidden',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
+          }}
+        >
+          <img
+            src={enhanceCloudinaryUrl(viewTarget.imageUrl, 1200)}
+            alt={viewTarget.title}
+            style={{ width: '100%', maxHeight: '460px', objectFit: 'cover', display: 'block', background: '#f1f5f9' }}
+          />
+          <div style={{ padding: '1.5rem 1.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '0.65rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#047857', background: '#ecfdf5', padding: '4px 12px', borderRadius: '999px' }}>
+                {viewTarget.category}
+              </span>
+              {viewTarget.dateLabel && (
+                <span style={{ fontSize: '0.84rem', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <Calendar size={14} /> {viewTarget.dateLabel}
+                </span>
+              )}
+            </div>
+            <h2 style={{ margin: '0.25rem 0 0.5rem', fontSize: '1.35rem', fontWeight: 700, color: '#0f172a' }}>{viewTarget.title}</h2>
+            <p style={{ margin: '0 0 0.85rem', fontSize: '0.9rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <MapPin size={15} /> {viewTarget.location || 'Godavari Riverfront'}
+            </p>
+            {viewTarget.caption && (
+              <p style={{ margin: '0 0 1.25rem', fontSize: '0.95rem', color: '#334155', lineHeight: 1.6 }}>{viewTarget.caption}</p>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
+              <button type="button" onClick={() => setViewTarget(null)} className="ref-modal-btn-cancel">Close</button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = viewTarget;
+                  setViewTarget(null);
+                  openEditModal(target);
+                }}
+                className="btn btn-primary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Pencil size={14} /> Edit Photo
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (showCreateForm) {
+    return (
+      <div style={{ padding: '1.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <button
+            type="button"
+            onClick={() => {
+              setShowCreateForm(false);
+              setForm(EMPTY_FORM);
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              padding: '0.55rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              background: '#ffffff',
+              color: '#0f172a',
+              fontSize: '0.85rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            &larr; Return to Gallery
+          </button>
+          <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>
+            Gallery &bull; Add New Photo
+          </span>
+        </div>
+
+        <div
+          style={{
+            background: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '16px',
+            overflow: 'hidden',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
+          }}
+        >
+          <div style={{ padding: '1.5rem 1.75rem', borderBottom: '1px solid #f1f5f9' }}>
+            <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
+              Add Gallery Photo
+            </h3>
+            <p style={{ margin: '0.2rem 0 0', fontSize: '0.84rem', color: '#64748b' }}>
+              Publish a new photo to the NGO gallery stored on Cloudinary &amp; MongoDB.
+            </p>
+          </div>
+
           <form
             onSubmit={handleCreate}
             style={{
-              borderTop: '1px solid #e2e8f0',
-              paddingTop: '1.25rem',
+              padding: '1.75rem',
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
               gap: '0.9rem',
@@ -324,7 +420,7 @@ const AdminGallery = () => {
                 <span style={{ fontSize: '0.8rem', color: '#047857', fontWeight: 600 }}>Ready to publish</span>
               </div>
             )}
-            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '0.65rem' }}>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', paddingTop: '0.5rem', borderTop: '1px solid #f1f5f9' }}>
               <button
                 type="button"
                 onClick={() => {
@@ -340,7 +436,42 @@ const AdminGallery = () => {
               </button>
             </div>
           </form>
-        )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ padding: '1.5rem' }}>
+      {feedback.text && (
+        <div className={`ref-alert-banner ${feedback.type === 'error' ? 'ref-alert-error' : ''}`} style={{ marginBottom: '1rem' }}>
+          <div className="ref-alert-left"><span>{feedback.text}</span></div>
+          <button type="button" onClick={() => setFeedback({ type: '', text: '' })} className="ref-alert-dismiss">Dismiss &times;</button>
+        </div>
+      )}
+
+      {/* Top Toolbar Card: Search, Category Filters, + Add Button */}
+      <div className="clean-content-box" style={{ marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#064e3b', margin: '0 0 0.2rem' }}>
+              <ImageIcon size={20} /> Gallery Management ({items.length})
+            </h2>
+            <p style={{ margin: 0, fontSize: '0.84rem', color: '#64748b' }}>
+              Create, preview, edit, and remove NGO gallery photos stored on Cloudinary &amp; MongoDB.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCreateForm((prev) => !prev)}
+            className="btn btn-primary"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+          >
+            {showCreateForm ? <X size={16} /> : <Plus size={16} />}
+            <span>{showCreateForm ? 'Close Form' : 'Add Gallery Photo'}</span>
+          </button>
+        </div>
+
       </div>
 
       {/* Gallery Grid Card */}
@@ -403,6 +534,8 @@ const AdminGallery = () => {
             {filteredItems.map((item) => (
               <div
                 key={item._id}
+                onClick={() => setViewTarget(item)}
+                title="Click to view full details"
                 style={{
                   border: '1px solid #e2e8f0',
                   borderRadius: '14px',
@@ -410,6 +543,7 @@ const AdminGallery = () => {
                   background: '#ffffff',
                   display: 'flex',
                   flexDirection: 'column',
+                  cursor: 'pointer',
                 }}
               >
                 <div style={{ position: 'relative', height: '160px', background: '#f1f5f9' }}>
@@ -434,28 +568,10 @@ const AdminGallery = () => {
                     <MapPin size={12} style={{ flexShrink: 0 }} /> {item.location || 'Godavari Riverfront'}
                   </p>
 
-                  <div style={{ marginTop: 'auto', display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      onClick={() => setViewTarget(item)}
-                      style={{
-                        flex: 1,
-                        background: '#f1f5f9',
-                        color: '#334155',
-                        border: 'none',
-                        borderRadius: '7px',
-                        padding: '0.4rem 0.55rem',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '4px',
-                        fontSize: '0.78rem',
-                        fontWeight: 600,
-                      }}
-                    >
-                      <Eye size={13} /> View
-                    </button>
+                  <div
+                    style={{ marginTop: 'auto', display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <button
                       type="button"
                       onClick={() => openEditModal(item)}
@@ -504,66 +620,6 @@ const AdminGallery = () => {
           </div>
         )}
       </div>
-
-      {/* View Modal */}
-      {viewTarget && (
-        <div
-          onClick={() => setViewTarget(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.72)',
-            zIndex: 1200,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.25rem',
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: '#ffffff',
-              borderRadius: '18px',
-              maxWidth: '680px',
-              width: '100%',
-              overflow: 'hidden',
-              boxShadow: '0 24px 50px rgba(0, 0, 0, 0.28)',
-            }}
-          >
-            <img
-              src={enhanceCloudinaryUrl(viewTarget.imageUrl, 1200)}
-              alt={viewTarget.title}
-              style={{ width: '100%', maxHeight: '380px', objectFit: 'cover', display: 'block' }}
-            />
-            <div style={{ padding: '1.25rem 1.4rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#047857', background: '#ecfdf5', padding: '3px 10px', borderRadius: '999px' }}>
-                  {viewTarget.category}
-                </span>
-                {viewTarget.dateLabel && (
-                  <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <Calendar size={13} /> {viewTarget.dateLabel}
-                  </span>
-                )}
-              </div>
-              <h3 style={{ margin: '0.25rem 0 0.45rem', color: '#0f172a' }}>{viewTarget.title}</h3>
-              <p style={{ margin: '0 0 0.65rem', fontSize: '0.86rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <MapPin size={14} /> {viewTarget.location || 'Godavari Riverfront'}
-              </p>
-              {viewTarget.caption && (
-                <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: '#334155', lineHeight: 1.5 }}>{viewTarget.caption}</p>
-              )}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', paddingTop: '0.5rem', borderTop: '1px solid #f1f5f9' }}>
-                <button type="button" onClick={() => setViewTarget(null)} className="ref-modal-btn-cancel">Close</button>
-                <button type="button" onClick={() => openEditModal(viewTarget)} className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <Pencil size={14} /> Edit Photo
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Edit Modal */}
       {editTarget && (

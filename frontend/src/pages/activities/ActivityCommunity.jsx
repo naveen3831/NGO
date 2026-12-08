@@ -1,20 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import godavariCommunityImg from '../../assets/godavari-community-programs.jpg';
-import godavariYouthEcoImg from '../../assets/godavari-youth-eco.jpg';
-import godavariSchoolDrivesImg from '../../assets/godavari-school-drives.jpg';
-import godavariPublicWorkshopsImg from '../../assets/godavari-public-workshops.jpg';
-
-import communityPillarSchoolsImg from '../../assets/community-pillar-schools.jpg';
-import communityPillarPilgrimageImg from '../../assets/community-pillar-pilgrimage.jpg';
-import communityPillarStreetPlayImg from '../../assets/community-pillar-street-play.jpg';
-import communityPillarMerchantsImg from '../../assets/community-pillar-merchants.jpg';
-
-import ambassadorGhatCaptainImg from '../../assets/ambassador-ghat-captain.jpg';
-import ambassadorEducatorImg from '../../assets/ambassador-educator.jpg';
-import ambassadorMerchantLiaisonImg from '../../assets/ambassador-merchant-liaison.jpg';
-import ambassadorStorytellerImg from '../../assets/ambassador-storyteller.jpg';
-
+const godavariCommunityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725057/godhavari-ngo/assets/godavari-community-programs.jpg';
+const godavariYouthEcoImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725073/godhavari-ngo/assets/godavari-youth-eco.jpg';
+const godavariSchoolDrivesImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725066/godhavari-ngo/assets/godavari-school-drives.jpg';
+const godavariPublicWorkshopsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725063/godhavari-ngo/assets/godavari-public-workshops.jpg';
+const communityPillarSchoolsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725025/godhavari-ngo/assets/community-pillar-schools.jpg';
+const communityPillarPilgrimageImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725023/godhavari-ngo/assets/community-pillar-pilgrimage.jpg';
+const communityPillarStreetPlayImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725025/godhavari-ngo/assets/community-pillar-street-play.jpg';
+const communityPillarMerchantsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725020/godhavari-ngo/assets/community-pillar-merchants.jpg';
+const ambassadorGhatCaptainImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724995/godhavari-ngo/assets/ambassador-ghat-captain.jpg';
+const ambassadorEducatorImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724994/godhavari-ngo/assets/ambassador-educator.jpg';
+const ambassadorMerchantLiaisonImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724994/godhavari-ngo/assets/ambassador-merchant-liaison.jpg';
+const ambassadorStorytellerImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724997/godhavari-ngo/assets/ambassador-storyteller.jpg';
 import { 
   Users, 
   GraduationCap, 

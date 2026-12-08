@@ -3,16 +3,16 @@ import { Link } from 'react-router-dom';
 import API from '../services/api';
 import { useRealtimeRefresh } from '../context/SocketContext';
 import { enhanceCloudinaryUrl } from '../utils/imageUtils';
-import heroGodavariBannerImg from '../assets/hero-godavari-banner.jpg';
-import homePillarCleanImg from '../assets/home-pillar-clean.jpg';
-import homePillarPlantImg from '../assets/home-pillar-plant.jpg';
-import homePillarSchoolImg from '../assets/home-pillar-school.jpg';
-import homePillarCompostImg from '../assets/home-pillar-compost.jpg';
-import heroPlantImg from '../assets/hero-plant.jpg';
-import galleryCleanKotilingalaImg from '../assets/gallery-clean-kotilingala.jpg';
-import galleryPlantBundImg from '../assets/gallery-plant-bund.jpg';
-import galleryAwareSchoolImg from '../assets/gallery-aware-school.jpg';
-import galleryConserveDowleswaramImg from '../assets/gallery-conserve-dowleswaram.jpg';
+const heroGodavariBannerImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725075/godhavari-ngo/assets/hero-godavari-banner.jpg';
+const homePillarCleanImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725077/godhavari-ngo/assets/home-pillar-clean.jpg';
+const homePillarPlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725080/godhavari-ngo/assets/home-pillar-plant.jpg';
+const homePillarSchoolImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725080/godhavari-ngo/assets/home-pillar-school.jpg';
+const homePillarCompostImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725079/godhavari-ngo/assets/home-pillar-compost.jpg';
+const heroPlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725077/godhavari-ngo/assets/hero-plant.jpg';
+const galleryCleanKotilingalaImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725037/godhavari-ngo/assets/gallery-clean-kotilingala.jpg';
+const galleryPlantBundImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725043/godhavari-ngo/assets/gallery-plant-bund.jpg';
+const galleryAwareSchoolImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725036/godhavari-ngo/assets/gallery-aware-school.jpg';
+const galleryConserveDowleswaramImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725039/godhavari-ngo/assets/gallery-conserve-dowleswaram.jpg';
 import {
   Sprout,
   Calendar,
@@ -115,6 +115,27 @@ const Home = () => {
     }
   };
 
+  const [homeBannerSrc, setHomeBannerSrc] = useState(heroGodavariBannerImg);
+
+  useEffect(() => {
+    const remote = content?.banners?.home?.trim();
+    if (!remote) {
+      setHomeBannerSrc(heroGodavariBannerImg);
+      return;
+    }
+    const optimized = enhanceCloudinaryUrl(remote, 1440);
+    let cancelled = false;
+    const loader = new window.Image();
+    loader.decoding = 'async';
+    loader.onload = () => {
+      if (!cancelled) setHomeBannerSrc(optimized);
+    };
+    loader.src = optimized;
+    return () => {
+      cancelled = true;
+    };
+  }, [content?.banners?.home]);
+
   return (
     <div className="eco-home-wrapper">
       {/* 1. HERO SECTION - Lush Godavari River Panorama with Left-Aligned Crisp Overlay */}
@@ -122,10 +143,12 @@ const Home = () => {
         <div className="eco-hero-canvas-wrapper">
           <div className="eco-hero-canvas-inner">
             <img
-              src={enhanceCloudinaryUrl(content?.banners?.home || heroGodavariBannerImg, 2200)}
+              src={homeBannerSrc}
               alt="Clean Godavari Green Future - Together for a Cleaner and Greener Godavari"
               className="eco-hero-panorama-img"
               loading="eager"
+              decoding="async"
+              fetchPriority="high"
             />
             <div className="eco-hero-scrim" aria-hidden="true" />
 

@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import pressHeroImg from '../../assets/press-communique-hero.jpg';
-import statementCanalBarriersImg from '../../assets/statement-pr08-canal-barriers.jpg';
-import statementTempleAdvisoryImg from '../../assets/statement-pr06-temple-advisory.jpg';
-import statementWaterQualityImg from '../../assets/statement-pr05-water-quality-index.jpg';
-import statementTripartiteMouImg from '../../assets/statement-pr03-tripartite-mou.jpg';
-import kitBrandIdentityImg from '../../assets/kit-brand-identity.jpg';
-import kitNgoFactsheetImg from '../../assets/kit-ngo-factsheet.jpg';
-import kitLeadershipProfilesImg from '../../assets/kit-leadership-profiles.jpg';
-import kitRiparianStudyImg from '../../assets/kit-riparian-study.jpg';
+const pressHeroImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725131/godhavari-ngo/assets/press-communique-hero.jpg';
+const statementCanalBarriersImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725168/godhavari-ngo/assets/statement-pr08-canal-barriers.jpg';
+const statementTempleAdvisoryImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725168/godhavari-ngo/assets/statement-pr06-temple-advisory.jpg';
+const statementWaterQualityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725166/godhavari-ngo/assets/statement-pr05-water-quality-index.jpg';
+const statementTripartiteMouImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725164/godhavari-ngo/assets/statement-pr03-tripartite-mou.jpg';
+const kitBrandIdentityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725081/godhavari-ngo/assets/kit-brand-identity.jpg';
+const kitNgoFactsheetImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725082/godhavari-ngo/assets/kit-ngo-factsheet.jpg';
+const kitLeadershipProfilesImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725081/godhavari-ngo/assets/kit-leadership-profiles.jpg';
+const kitRiparianStudyImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725083/godhavari-ngo/assets/kit-riparian-study.jpg';
 import { 
   FileText, 
   ShieldCheck, 

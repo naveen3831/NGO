@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import heroGodavariBannerImg from '../assets/hero-godavari-banner.jpg';
-import bannerAnnouncementsImg from '../assets/banner-announcements.jpg';
-import bannerInitiativesImg from '../assets/banner-initiatives.jpg';
-import bannerAboutImg from '../assets/banner-about.jpg';
-import bannerContactImg from '../assets/banner-contact.jpg';
+const heroGodavariBannerImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725075/godhavari-ngo/assets/hero-godavari-banner.jpg';
+const bannerAnnouncementsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725013/godhavari-ngo/assets/banner-announcements.jpg';
+const bannerInitiativesImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725014/godhavari-ngo/assets/banner-initiatives.jpg';
+const bannerAboutImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725009/godhavari-ngo/assets/banner-about.jpg';
+const bannerContactImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725015/godhavari-ngo/assets/banner-contact.jpg';
 import { getPublicWebsiteContent } from '../utils/siteContentCache';
 import { enhanceCloudinaryUrl } from '../utils/imageUtils';
 import { useRealtimeRefresh } from '../context/SocketContext';
@@ -29,11 +29,20 @@ const HeroBanner = ({
 
   const syncBanner = useCallback(
     (force = false) => {
+      let cancelled = false;
       getPublicWebsiteContent(force)
         .then((data) => {
+          if (cancelled) return;
           const dbBanner = data?.banners?.[bannerKey];
           if (dbBanner && typeof dbBanner === 'string' && dbBanner.trim()) {
-            setResolvedImage(dbBanner.trim());
+            const optimized = enhanceCloudinaryUrl(dbBanner.trim(), 1440);
+            // Preload remote banner before swapping src so localFallback stays visible with zero blank flash
+            const loader = new window.Image();
+            loader.decoding = 'async';
+            loader.onload = () => {
+              if (!cancelled) setResolvedImage(optimized);
+            };
+            loader.src = optimized;
           } else {
             setResolvedImage(localFallback);
           }
@@ -41,13 +50,17 @@ const HeroBanner = ({
         .catch(() => {
           // Keep bundled fallback silently if public content request fails
         });
+      return () => {
+        cancelled = true;
+      };
     },
     [bannerKey, localFallback]
   );
 
   useEffect(() => {
     setResolvedImage(localFallback);
-    syncBanner(false);
+    const cleanup = syncBanner(false);
+    return cleanup;
   }, [localFallback, syncBanner]);
 
   useRealtimeRefresh('website', () => syncBanner(true));
@@ -57,10 +70,12 @@ const HeroBanner = ({
       <div className="eco-hero-canvas-wrapper">
         <div className="eco-hero-canvas-inner eco-subpage-hero-inner">
           <img
-            src={enhanceCloudinaryUrl(resolvedImage, 2200)}
+            src={enhanceCloudinaryUrl(resolvedImage, 1440)}
             alt={title}
             className="eco-hero-panorama-img eco-subpage-panorama-img"
             loading="eager"
+            decoding="async"
+            fetchPriority="high"
           />
           <div className={`eco-subpage-hero-scrim scrim-${placement}`} aria-hidden="true" />
 

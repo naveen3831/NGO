@@ -1,16 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import godavariFieldOperationsImg from '../../assets/godavari-field-operations.jpg';
-import godavariCanalBarrierImg from '../../assets/godavari-canal-barrier.jpg';
-import godavariPastReportsImg from '../../assets/godavari-past-reports.jpg';
-import waterParamDoImg from '../../assets/water-param-do.jpg';
-import waterParamPhImg from '../../assets/water-param-ph.jpg';
-import waterParamTurbidityImg from '../../assets/water-param-turbidity.jpg';
-import waterParamBodImg from '../../assets/water-param-bod.jpg';
-import protocolCollectionImg from '../../assets/protocol-collection.jpg';
-import protocolTestingImg from '../../assets/protocol-testing.jpg';
-import protocolDashboardImg from '../../assets/protocol-dashboard.jpg';
-
+const godavariFieldOperationsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725058/godhavari-ngo/assets/godavari-field-operations.jpg';
+const godavariCanalBarrierImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725054/godhavari-ngo/assets/godavari-canal-barrier.jpg';
+const godavariPastReportsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725061/godhavari-ngo/assets/godavari-past-reports.jpg';
+const waterParamDoImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725191/godhavari-ngo/assets/water-param-do.jpg';
+const waterParamPhImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725194/godhavari-ngo/assets/water-param-ph.jpg';
+const waterParamTurbidityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725193/godhavari-ngo/assets/water-param-turbidity.jpg';
+const waterParamBodImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725190/godhavari-ngo/assets/water-param-bod.jpg';
+const protocolCollectionImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725136/godhavari-ngo/assets/protocol-collection.jpg';
+const protocolTestingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725137/godhavari-ngo/assets/protocol-testing.jpg';
+const protocolDashboardImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725135/godhavari-ngo/assets/protocol-dashboard.jpg';
 import { 
   Waves, 
   Activity, 

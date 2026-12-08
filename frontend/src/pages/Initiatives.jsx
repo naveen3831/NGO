@@ -7,27 +7,24 @@ import PreFooterCTA from '../components/PreFooterCTA';
 import { enhanceCloudinaryUrl } from '../utils/imageUtils';
 
 // Activity assets
-import heroPlantImg from '../assets/hero-plant.jpg';
-import actPillarCleanlinessImg from '../assets/act-pillar-cleanliness.jpg';
-import actPillarPlantationImg from '../assets/act-pillar-plantation.jpg';
-import actPillarConservationImg from '../assets/act-pillar-conservation.jpg';
-import actPillarCommunityImg from '../assets/act-pillar-community.jpg';
-
+const heroPlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725077/godhavari-ngo/assets/hero-plant.jpg';
+const actPillarCleanlinessImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724982/godhavari-ngo/assets/act-pillar-cleanliness.jpg';
+const actPillarPlantationImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724993/godhavari-ngo/assets/act-pillar-plantation.jpg';
+const actPillarConservationImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724990/godhavari-ngo/assets/act-pillar-conservation.jpg';
+const actPillarCommunityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724986/godhavari-ngo/assets/act-pillar-community.jpg';
 // Event assets
-import eventsScheduleCleanImg from '../assets/events-schedule-clean.jpg';
-import eventsScheduleMeetImg from '../assets/events-schedule-meet.jpg';
-import eventsSchedulePlantImg from '../assets/events-schedule-plant.jpg';
-
+const eventsScheduleCleanImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725033/godhavari-ngo/assets/events-schedule-clean.jpg';
+const eventsScheduleMeetImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725032/godhavari-ngo/assets/events-schedule-meet.jpg';
+const eventsSchedulePlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725035/godhavari-ngo/assets/events-schedule-plant.jpg';
 // Gallery assets
-import galleryCleanKotilingalaImg from '../assets/gallery-clean-kotilingala.jpg';
-import galleryAwareSchoolImg from '../assets/gallery-aware-school.jpg';
-import galleryPlantBundImg from '../assets/gallery-plant-bund.jpg';
-import galleryConserveDowleswaramImg from '../assets/gallery-conserve-dowleswaram.jpg';
-import galleryCleanSortingImg from '../assets/gallery-clean-sorting.jpg';
-import galleryAwarePledgeImg from '../assets/gallery-aware-pledge.jpg';
-import galleryPlantCorridorImg from '../assets/gallery-plant-corridor.jpg';
-import galleryConserveSamplingImg from '../assets/gallery-conserve-sampling.jpg';
-
+const galleryCleanKotilingalaImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725037/godhavari-ngo/assets/gallery-clean-kotilingala.jpg';
+const galleryAwareSchoolImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725036/godhavari-ngo/assets/gallery-aware-school.jpg';
+const galleryPlantBundImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725043/godhavari-ngo/assets/gallery-plant-bund.jpg';
+const galleryConserveDowleswaramImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725039/godhavari-ngo/assets/gallery-conserve-dowleswaram.jpg';
+const galleryCleanSortingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725040/godhavari-ngo/assets/gallery-clean-sorting.jpg';
+const galleryAwarePledgeImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725037/godhavari-ngo/assets/gallery-aware-pledge.jpg';
+const galleryPlantCorridorImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725045/godhavari-ngo/assets/gallery-plant-corridor.jpg';
+const galleryConserveSamplingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725040/godhavari-ngo/assets/gallery-conserve-sampling.jpg';
 import {
   MapPin,
   Calendar,

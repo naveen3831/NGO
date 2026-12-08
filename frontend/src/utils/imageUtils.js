@@ -111,10 +111,10 @@ export const uploadImageToCloud = async (
 };
 
 /**
- * Enrich a Cloudinary delivery URL with high-DPI automatic format/quality and
- * gentle crispness sharpening so hero banners and cards stay razor-sharp.
+ * Enrich a Cloudinary delivery URL with automatic format/quality and
+ * responsive width capping so hero banners and cards load fast.
  */
-export const enhanceCloudinaryUrl = (url, maxWidth = 1920) => {
+export const enhanceCloudinaryUrl = (url, maxWidth = 1200) => {
   if (!url || typeof url !== 'string') return url;
   const marker = '/image/upload/';
   if (!url.includes('res.cloudinary.com') || !url.includes(marker)) {
@@ -125,6 +125,7 @@ export const enhanceCloudinaryUrl = (url, maxWidth = 1920) => {
   if (/^(f_|q_|w_|c_|e_|dpr_)/.test(rest)) {
     return url;
   }
-  const transform = `f_auto,q_auto:best,e_sharpen:45,w_${maxWidth},c_limit`;
+  const safeWidth = Math.min(Number(maxWidth) || 1200, 1440);
+  const transform = `f_auto,q_auto:good,w_${safeWidth},c_limit`;
   return `${prefix}${marker}${transform}/${rest}`;
 };

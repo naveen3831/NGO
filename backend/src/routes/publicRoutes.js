@@ -2,6 +2,7 @@ import express from 'express';
 import { getWebsiteContent } from '../controllers/websiteController.js';
 import { getPublicEvents, getEventById, joinEventPublic } from '../controllers/eventController.js';
 import { getPublicAnnouncements } from '../controllers/announcementController.js';
+import { getStoredImage, getStoredImageByKey } from '../controllers/uploadController.js';
 import {
   submitContactMessage,
   getPublicGallery,
@@ -14,6 +15,8 @@ import { seedDatabase } from '../utils/seeder.js';
 const router = express.Router();
 
 router.get('/content', getWebsiteContent);
+router.get('/images/asset/:key', getStoredImageByKey);
+router.get('/images/:id', getStoredImage);
 router.get('/events', getPublicEvents);
 router.get('/events/:id', getEventById);
 router.post('/events/:id/join', joinEventPublic);

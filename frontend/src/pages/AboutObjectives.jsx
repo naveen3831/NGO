@@ -1,16 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import PreFooterCTA from '../components/PreFooterCTA';
-import objHeroShowcaseImg from '../assets/obj-hero-showcase.jpg';
-import objOperationalFrameworkImg from '../assets/obj-operational-framework.jpg';
-import objPillar1PlasticImg from '../assets/obj-pillar1-plastic.jpg';
-import objPillar2BarrierImg from '../assets/obj-pillar2-barrier.jpg';
-import objPillar3AfforestationImg from '../assets/obj-pillar3-afforestation.jpg';
-import objPillar4FestivalImg from '../assets/obj-pillar4-festival.jpg';
-import objPillar5EducationImg from '../assets/obj-pillar5-education.jpg';
-import objPillar6WaterQualityImg from '../assets/obj-pillar6-water-quality.jpg';
-import objTransparencyAuditImg from '../assets/obj-transparency-audit.jpg';
-
+const objHeroShowcaseImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725119/godhavari-ngo/assets/obj-hero-showcase.jpg';
+const objOperationalFrameworkImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725120/godhavari-ngo/assets/obj-operational-framework.jpg';
+const objPillar1PlasticImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725121/godhavari-ngo/assets/obj-pillar1-plastic.jpg';
+const objPillar2BarrierImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725124/godhavari-ngo/assets/obj-pillar2-barrier.jpg';
+const objPillar3AfforestationImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725124/godhavari-ngo/assets/obj-pillar3-afforestation.jpg';
+const objPillar4FestivalImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725125/godhavari-ngo/assets/obj-pillar4-festival.jpg';
+const objPillar5EducationImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725126/godhavari-ngo/assets/obj-pillar5-education.jpg';
+const objPillar6WaterQualityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725126/godhavari-ngo/assets/obj-pillar6-water-quality.jpg';
+const objTransparencyAuditImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725127/godhavari-ngo/assets/obj-transparency-audit.jpg';
 import { 
   Trash2, 
   Filter, 

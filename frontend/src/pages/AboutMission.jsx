@@ -1,19 +1,18 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import PreFooterCTA from '../components/PreFooterCTA';
-import missionHeroShowcaseImg from '../assets/mission-hero-showcase.jpg';
-import missionImmediateActionImg from '../assets/mission-immediate-action.jpg';
-import missionFutureVisionImg from '../assets/mission-future-vision.jpg';
-import missionValResponsibilityImg from '../assets/mission-val-responsibility.jpg';
-import missionValCommunityImg from '../assets/mission-val-community.jpg';
-import missionValScienceImg from '../assets/mission-val-science.jpg';
-import missionValCultureImg from '../assets/mission-val-culture.jpg';
-import missionRoadmapBarrierImg from '../assets/mission-roadmap-barrier.jpg';
-import missionRoadmapForestImg from '../assets/mission-roadmap-forest.jpg';
-import missionRoadmapDashboardImg from '../assets/mission-roadmap-dashboard.jpg';
-import missionRoadmapNetworkImg from '../assets/mission-roadmap-network.jpg';
-import missionRoadmapImpactImg from '../assets/mission-roadmap-impact.jpg';
-
+const missionHeroShowcaseImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725095/godhavari-ngo/assets/mission-hero-showcase.jpg';
+const missionImmediateActionImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725095/godhavari-ngo/assets/mission-immediate-action.jpg';
+const missionFutureVisionImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725093/godhavari-ngo/assets/mission-future-vision.jpg';
+const missionValResponsibilityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725107/godhavari-ngo/assets/mission-val-responsibility.jpg';
+const missionValCommunityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725105/godhavari-ngo/assets/mission-val-community.jpg';
+const missionValScienceImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725109/godhavari-ngo/assets/mission-val-science.jpg';
+const missionValCultureImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725107/godhavari-ngo/assets/mission-val-culture.jpg';
+const missionRoadmapBarrierImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725096/godhavari-ngo/assets/mission-roadmap-barrier.jpg';
+const missionRoadmapForestImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725101/godhavari-ngo/assets/mission-roadmap-forest.jpg';
+const missionRoadmapDashboardImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725099/godhavari-ngo/assets/mission-roadmap-dashboard.jpg';
+const missionRoadmapNetworkImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725103/godhavari-ngo/assets/mission-roadmap-network.jpg';
+const missionRoadmapImpactImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725102/godhavari-ngo/assets/mission-roadmap-impact.jpg';
 import { 
   Target, 
   Eye, 

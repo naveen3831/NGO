@@ -306,42 +306,107 @@ const AdminMeetings = () => {
                 </div>
               </div>
 
+              {/* Meeting Mode: Offline vs Online */}
               <div className="eco-form-field">
-                <label className="eco-field-label">Venue / Physical Location *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="NGO Central Secretariat, Bund Road, Rajahmundry"
-                  value={formData.location}
-                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  className="eco-field-input"
-                />
+                <label className="eco-field-label">Meeting Mode *</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        isVirtual: false,
+                        meetingLink: '',
+                        location:
+                          formData.location === 'Online Video Conference'
+                            ? 'NGO Central Secretariat, Bund Road, Rajahmundry'
+                            : formData.location,
+                      })
+                    }
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.75rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '12px',
+                      border: !formData.isVirtual ? '2px solid #063b2c' : '1px solid #e2e8f0',
+                      background: !formData.isVirtual ? '#f0fdf4' : '#ffffff',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <MapPin size={18} style={{ color: !formData.isVirtual ? '#063b2c' : '#64748b', flexShrink: 0 }} />
+                    <div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+                        Offline Meeting
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                        In-person at a physical venue
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        isVirtual: true,
+                        location: 'Online Video Conference',
+                      })
+                    }
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.75rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '12px',
+                      border: formData.isVirtual ? '2px solid #063b2c' : '1px solid #e2e8f0',
+                      background: formData.isVirtual ? '#f0fdf4' : '#ffffff',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <Video size={18} style={{ color: formData.isVirtual ? '#063b2c' : '#64748b', flexShrink: 0 }} />
+                    <div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+                        Online Meeting
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                        Virtual session with meeting link
+                      </div>
+                    </div>
+                  </button>
+                </div>
               </div>
 
-              <div className="eco-modal-card-box">
-                <label className="inline-flex items-center gap-2 cursor-pointer text-sm font-semibold text-slate-700 mb-2">
+              {!formData.isVirtual ? (
+                <div className="eco-form-field">
+                  <label className="eco-field-label">Venue / Physical Location *</label>
                   <input
-                    type="checkbox"
-                    checked={formData.isVirtual}
-                    onChange={(e) => setFormData({ ...formData, isVirtual: e.target.checked })}
-                    className="accent-[#063b2c] w-4 h-4 rounded"
+                    type="text"
+                    required
+                    placeholder="NGO Central Secretariat, Bund Road, Rajahmundry"
+                    value={formData.location}
+                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                    className="eco-field-input"
                   />
-                  <span>Online / Virtual Video Conference Session</span>
-                </label>
-
-                {formData.isVirtual && (
-                  <div className="mt-2">
-                    <label className="eco-field-label">Virtual Meeting Link</label>
-                    <input
-                      type="url"
-                      placeholder="https://meet.google.com/xyz or Zoom link"
-                      value={formData.meetingLink}
-                      onChange={(e) => setFormData({ ...formData, meetingLink: e.target.value })}
-                      className="eco-field-input"
-                    />
-                  </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="eco-form-field">
+                  <label className="eco-field-label">Online Meeting Link *</label>
+                  <input
+                    type="url"
+                    required
+                    placeholder="Paste meeting link (e.g. https://meet.google.com/xyz or Zoom link)"
+                    value={formData.meetingLink}
+                    onChange={(e) => setFormData({ ...formData, meetingLink: e.target.value })}
+                    className="eco-field-input"
+                  />
+                </div>
+              )}
 
               <div className="eco-form-field">
                 <label className="eco-field-label">Key Agenda Points *</label>
@@ -381,27 +446,9 @@ const AdminMeetings = () => {
 
   return (
     <div className="eco-cms-page">
-      {/* 1. Sub-navigation tabs (Drives & Events vs Member Meetings) */}
-      <div className="eco-subnav-tabs">
-        <Link to="/admin/events" className="eco-subnav-tab">
-          <Calendar size={15} />
-          <span>Drives & Events</span>
-        </Link>
-        <Link to="/admin/meetings" className="eco-subnav-tab active">
-          <Clock size={15} />
-          <span>Meetings</span>
-        </Link>
-      </div>
-
-      {/* 2. Top Header Row */}
+      {/* 1. Top Header Row */}
       <div className="eco-cms-header-row">
         <div className="eco-cms-header-info">
-          <div className="eco-cms-badge-row">
-            <span className="eco-cms-live-badge">
-              <span className="live-dot-pulse"></span>
-              Governance & Council Sessions &bull; MongoDB Live
-            </span>
-          </div>
           <h1 className="eco-cms-main-title">Meetings & Sessions Management</h1>
           <p className="eco-cms-sub-title">
             Schedule executive committee meetings, volunteer briefings, and general body sessions for the NGO.
@@ -409,15 +456,6 @@ const AdminMeetings = () => {
         </div>
 
         <div className="eco-cms-header-actions">
-          <button
-            onClick={fetchMeetings}
-            className="eco-cms-btn-secondary"
-            disabled={loading}
-            title="Reload scheduled meetings"
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            <span>Refresh</span>
-          </button>
           <button
             onClick={() => setShowAddModal(true)}
             className="eco-cms-btn-primary"

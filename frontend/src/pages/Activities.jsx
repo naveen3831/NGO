@@ -4,17 +4,16 @@ import API from '../services/api';
 import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
 import PreFooterCTA from '../components/PreFooterCTA';
-import heroPlantImg from '../assets/hero-plant.jpg';
-import actHeroShowcaseImg from '../assets/act-hero-showcase.jpg';
-import actPillarCleanlinessImg from '../assets/act-pillar-cleanliness.jpg';
-import actPillarPlantationImg from '../assets/act-pillar-plantation.jpg';
-import actPillarConservationImg from '../assets/act-pillar-conservation.jpg';
-import actPillarCommunityImg from '../assets/act-pillar-community.jpg';
-import actEventCleanlinessImg from '../assets/act-event-cleanliness.jpg';
-import actEventPlantationImg from '../assets/act-event-plantation.jpg';
-import actEventConservationImg from '../assets/act-event-conservation.jpg';
-import actEventCommunityImg from '../assets/act-event-community.jpg';
-
+const heroPlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725077/godhavari-ngo/assets/hero-plant.jpg';
+const actHeroShowcaseImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724987/godhavari-ngo/assets/act-hero-showcase.jpg';
+const actPillarCleanlinessImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724982/godhavari-ngo/assets/act-pillar-cleanliness.jpg';
+const actPillarPlantationImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724993/godhavari-ngo/assets/act-pillar-plantation.jpg';
+const actPillarConservationImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724990/godhavari-ngo/assets/act-pillar-conservation.jpg';
+const actPillarCommunityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724986/godhavari-ngo/assets/act-pillar-community.jpg';
+const actEventCleanlinessImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724974/godhavari-ngo/assets/act-event-cleanliness.jpg';
+const actEventPlantationImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724977/godhavari-ngo/assets/act-event-plantation.jpg';
+const actEventConservationImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724977/godhavari-ngo/assets/act-event-conservation.jpg';
+const actEventCommunityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796724981/godhavari-ngo/assets/act-event-community.jpg';
 import { 
   Calendar, 
   Clock, 

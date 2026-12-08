@@ -10,6 +10,7 @@ import {
   FileText,
   Users,
   Calendar,
+  Clock,
   Megaphone,
   Bell,
   Key,
@@ -20,19 +21,12 @@ import {
   Image as ImageIcon,
   HeartHandshake,
   Mail,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 
 const AdminLayout = () => {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-
-  const [sidebarOpen, setSidebarOpen] = useState(() => {
-    const saved = localStorage.getItem('ngo_admin_sidebar');
-    return saved !== null ? saved === 'true' : true;
-  });
 
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -110,16 +104,9 @@ const AdminLayout = () => {
   }, []);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--admin-sidebar-w', sidebarOpen ? '232px' : '74px');
-  }, [sidebarOpen]);
-
-  const toggleSidebar = () => {
-    setSidebarOpen((prev) => {
-      const next = !prev;
-      localStorage.setItem('ngo_admin_sidebar', String(next));
-      return next;
-    });
-  };
+    localStorage.removeItem('ngo_admin_sidebar');
+    document.documentElement.style.setProperty('--admin-sidebar-w', '232px');
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -131,6 +118,7 @@ const AdminLayout = () => {
     { label: 'Dashboard', path: '/admin', icon: Home, exact: true },
     { label: 'Members', path: '/admin/members', icon: Users },
     { label: 'Drives & Events', path: '/admin/events', icon: Calendar },
+    { label: 'Meetings', path: '/admin/meetings', icon: Clock },
     { label: 'Gallery', path: '/admin/gallery', icon: ImageIcon },
     { label: 'Announcements', path: '/admin/announcements', icon: Megaphone },
     { label: 'Contact Messages', path: '/admin/contacts', icon: Mail },
@@ -162,8 +150,8 @@ const AdminLayout = () => {
   return (
     <div className="eco-admin-wrapper">
       {/* Dark Forest Green Sidebar Navigation */}
-      <aside className={`eco-admin-sidebar ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
-        {/* Brand Lockup: Vector Emblem + 3-line Stacked Name + Hide Button */}
+      <aside className="eco-admin-sidebar">
+        {/* Brand Lockup: Vector Emblem + 3-line Stacked Name */}
         <div className="eco-sidebar-brand">
           <Link
             to="/admin"
@@ -185,27 +173,6 @@ const AdminLayout = () => {
               <span className="brand-title-sub">Parishubratha</span>
             </div>
           </Link>
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-            style={{
-              width: '28px',
-              height: '28px',
-              borderRadius: '8px',
-              background: 'rgba(255, 255, 255, 0.12)',
-              color: '#ffffff',
-              border: '1px solid rgba(255, 255, 255, 0.22)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              flexShrink: 0,
-            }}
-          >
-            {sidebarOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-          </button>
         </div>
 
         {/* Navigation Items with Equal Spacing */}

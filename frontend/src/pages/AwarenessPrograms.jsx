@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PreFooterCTA from '../components/PreFooterCTA';
-import awareHeroShowcaseImg from '../assets/aware-hero-showcase.jpg';
-import awarePillarSchoolsImg from '../assets/aware-pillar-schools.jpg';
-import awarePillarWorkshopsImg from '../assets/aware-pillar-workshops.jpg';
-import awarePillarCampaignsImg from '../assets/aware-pillar-campaigns.jpg';
-import awareSessionCollegeImg from '../assets/aware-session-college.jpg';
-import awareSessionCompostImg from '../assets/aware-session-compost.jpg';
-import awareSessionNukkadImg from '../assets/aware-session-nukkad.jpg';
+const awareHeroShowcaseImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725001/godhavari-ngo/assets/aware-hero-showcase.jpg';
+const awarePillarSchoolsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725004/godhavari-ngo/assets/aware-pillar-schools.jpg';
+const awarePillarWorkshopsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725005/godhavari-ngo/assets/aware-pillar-workshops.jpg';
+const awarePillarCampaignsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725000/godhavari-ngo/assets/aware-pillar-campaigns.jpg';
+const awareSessionCollegeImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725004/godhavari-ngo/assets/aware-session-college.jpg';
+const awareSessionCompostImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725008/godhavari-ngo/assets/aware-session-compost.jpg';
+const awareSessionNukkadImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725010/godhavari-ngo/assets/aware-session-nukkad.jpg';
 import { 
   Sparkles, 
   BookOpen, 

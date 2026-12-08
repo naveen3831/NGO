@@ -2,14 +2,13 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../../services/api';
 import { useRealtimeRefresh } from '../../context/SocketContext';
-import godavariEventsUpcomingImg from '../../assets/godavari-events-upcoming.jpg';
-import upcomingUniqueCleanImg from '../../assets/upcoming-unique-clean.jpg';
-import upcomingUniquePlantImg from '../../assets/upcoming-unique-plant.jpg';
-import upcomingUniqueWaterImg from '../../assets/upcoming-unique-water.jpg';
-import upcomingUniqueWalkImg from '../../assets/upcoming-unique-walk.jpg';
-import upcomingVolunteerPrepImg from '../../assets/upcoming-volunteer-prep.jpg';
-import upcomingUniqueGroupImg from '../../assets/upcoming-unique-group.jpg';
-
+const godavariEventsUpcomingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725057/godhavari-ngo/assets/godavari-events-upcoming.jpg';
+const upcomingUniqueCleanImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725180/godhavari-ngo/assets/upcoming-unique-clean.jpg';
+const upcomingUniquePlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725184/godhavari-ngo/assets/upcoming-unique-plant.jpg';
+const upcomingUniqueWaterImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725187/godhavari-ngo/assets/upcoming-unique-water.jpg';
+const upcomingUniqueWalkImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725185/godhavari-ngo/assets/upcoming-unique-walk.jpg';
+const upcomingVolunteerPrepImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725188/godhavari-ngo/assets/upcoming-volunteer-prep.jpg';
+const upcomingUniqueGroupImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725180/godhavari-ngo/assets/upcoming-unique-group.jpg';
 import { 
   Sparkles, 
   Calendar, 

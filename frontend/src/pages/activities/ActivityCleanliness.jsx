@@ -1,12 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import godavariCleanupImg from '../../assets/godavari-cleanup.jpg';
-import godavariWasteSortingImg from '../../assets/godavari-waste-sorting.jpg';
-import ghatKotilingalaImg from '../../assets/ghat-kotilingala.jpg';
-import ghatPushkarImg from '../../assets/ghat-pushkar.jpg';
-import ghatSaraswathiImg from '../../assets/ghat-saraswathi.jpg';
-import ghatMarkandeyaImg from '../../assets/ghat-markandeya.jpg';
-
+const godavariCleanupImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725055/godhavari-ngo/assets/godavari-cleanup.jpg';
+const godavariWasteSortingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725069/godhavari-ngo/assets/godavari-waste-sorting.jpg';
+const ghatKotilingalaImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725049/godhavari-ngo/assets/ghat-kotilingala.jpg';
+const ghatPushkarImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725047/godhavari-ngo/assets/ghat-pushkar.jpg';
+const ghatSaraswathiImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725051/godhavari-ngo/assets/ghat-saraswathi.jpg';
+const ghatMarkandeyaImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725047/godhavari-ngo/assets/ghat-markandeya.jpg';
 import { 
   Trash2, 
   MapPin, 

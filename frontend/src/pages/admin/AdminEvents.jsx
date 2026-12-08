@@ -1177,32 +1177,21 @@ const AdminEvents = () => {
         </div>
 
         <div className="ref-header-actions">
-          {/* Subnav switcher matching second image */}
-          <div className="eco-subnav-tabs">
-            <Link
-              to="/admin/events"
-              className="eco-subnav-tab active"
-              title="Active: Riverfront Drives & Events"
-            >
-              <Calendar size={15} />
-              <span>Drives & Events</span>
-            </Link>
-            <Link
-              to="/admin/meetings"
-              className="eco-subnav-tab"
-              title="Switch to Meetings & Sessions"
-            >
-              <Clock size={15} className="text-emerald-700" />
-              <span>Meetings</span>
-            </Link>
-          </div>
-
           <button
             onClick={openAddModal}
             className="ref-btn-enroll"
+            style={{
+              background: '#063b2c',
+              color: '#ffffff',
+              borderColor: '#063b2c',
+              borderRadius: '10px',
+              padding: '0.6rem 1.15rem',
+              fontWeight: 600,
+              boxShadow: '0 1px 2px rgba(6, 59, 44, 0.18)',
+            }}
             title="Schedule a new drive or event"
           >
-            <Plus size={14} />
+            <Plus size={15} />
             <span>Schedule Event</span>
           </button>
         </div>

@@ -1,17 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import godavariPastReportsImg from '../../assets/godavari-past-reports.jpg';
-import reportCleanSiltImg from '../../assets/report-clean-silt.jpg';
-import reportCleanFestivalImg from '../../assets/report-clean-festival.jpg';
-import reportCleanEmbankmentImg from '../../assets/report-clean-embankment.jpg';
-import reportCleanCanalImg from '../../assets/report-clean-canal.jpg';
-import reportAuditEcoImg from '../../assets/report-audit-eco.jpg';
-import reportAuditForestImg from '../../assets/report-audit-forest.jpg';
-import reportAuditBarrierImg from '../../assets/report-audit-barrier.jpg';
-import reportGalleryScaleImg from '../../assets/report-gallery-scale.jpg';
-import reportGallerySortImg from '../../assets/report-gallery-sort.jpg';
-import reportGalleryAuditImg from '../../assets/report-gallery-audit.jpg';
-
+const godavariPastReportsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725061/godhavari-ngo/assets/godavari-past-reports.jpg';
+const reportCleanSiltImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725146/godhavari-ngo/assets/report-clean-silt.jpg';
+const reportCleanFestivalImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725144/godhavari-ngo/assets/report-clean-festival.jpg';
+const reportCleanEmbankmentImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725143/godhavari-ngo/assets/report-clean-embankment.jpg';
+const reportCleanCanalImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725141/godhavari-ngo/assets/report-clean-canal.jpg';
+const reportAuditEcoImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725139/godhavari-ngo/assets/report-audit-eco.jpg';
+const reportAuditForestImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725140/godhavari-ngo/assets/report-audit-forest.jpg';
+const reportAuditBarrierImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725139/godhavari-ngo/assets/report-audit-barrier.jpg';
+const reportGalleryScaleImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725148/godhavari-ngo/assets/report-gallery-scale.jpg';
+const reportGallerySortImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725151/godhavari-ngo/assets/report-gallery-sort.jpg';
+const reportGalleryAuditImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725145/godhavari-ngo/assets/report-gallery-audit.jpg';
 import { 
   Sparkles, 
   FileText, 

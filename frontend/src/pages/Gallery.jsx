@@ -4,15 +4,15 @@ import API from '../services/api';
 import { useRealtimeRefresh } from '../context/SocketContext';
 import HeroBanner from '../components/HeroBanner';
 import PreFooterCTA from '../components/PreFooterCTA';
-import galleryCleanKotilingalaImg from '../assets/gallery-clean-kotilingala.jpg';
-import galleryAwareSchoolImg from '../assets/gallery-aware-school.jpg';
-import galleryPlantBundImg from '../assets/gallery-plant-bund.jpg';
-import galleryConserveDowleswaramImg from '../assets/gallery-conserve-dowleswaram.jpg';
-import galleryCleanSortingImg from '../assets/gallery-clean-sorting.jpg';
-import galleryAwarePledgeImg from '../assets/gallery-aware-pledge.jpg';
-import galleryPlantCorridorImg from '../assets/gallery-plant-corridor.jpg';
-import galleryConserveSamplingImg from '../assets/gallery-conserve-sampling.jpg';
-import heroPlantImg from '../assets/hero-plant.jpg';
+const galleryCleanKotilingalaImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725037/godhavari-ngo/assets/gallery-clean-kotilingala.jpg';
+const galleryAwareSchoolImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725036/godhavari-ngo/assets/gallery-aware-school.jpg';
+const galleryPlantBundImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725043/godhavari-ngo/assets/gallery-plant-bund.jpg';
+const galleryConserveDowleswaramImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725039/godhavari-ngo/assets/gallery-conserve-dowleswaram.jpg';
+const galleryCleanSortingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725040/godhavari-ngo/assets/gallery-clean-sorting.jpg';
+const galleryAwarePledgeImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725037/godhavari-ngo/assets/gallery-aware-pledge.jpg';
+const galleryPlantCorridorImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725045/godhavari-ngo/assets/gallery-plant-corridor.jpg';
+const galleryConserveSamplingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725040/godhavari-ngo/assets/gallery-conserve-sampling.jpg';
+const heroPlantImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1440,c_limit/v1796725077/godhavari-ngo/assets/hero-plant.jpg';
 import {
   MapPin,
   Calendar,

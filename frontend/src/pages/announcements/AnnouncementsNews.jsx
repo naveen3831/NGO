@@ -1,20 +1,19 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import godavariAnnouncementsNewsImg from '../../assets/godavari-announcements-news.jpg';
-import newsCleanMilestoneImg from '../../assets/news-clean-milestone.jpg';
-import newsSchoolEcoclubImg from '../../assets/news-school-ecoclub.jpg';
-import newsTreeSurvivalImg from '../../assets/news-tree-survival.jpg';
-import newsCivicAwardImg from '../../assets/news-civic-award.jpg';
-import newsCanalBarrierImg from '../../assets/news-canal-barrier.jpg';
-import newsTempleAllianceImg from '../../assets/news-temple-alliance.jpg';
-import newsGalleryReportingImg from '../../assets/news-gallery-reporting.jpg';
-import newsGalleryCommunityImg from '../../assets/news-gallery-community.jpg';
-import newsGalleryPressmeetImg from '../../assets/news-gallery-pressmeet.jpg';
-import pressEenaduImg from '../../assets/press-eenadu-cleanliness.jpg';
-import pressTheHinduImg from '../../assets/press-thehindu-shoreline.jpg';
-import pressAndhraJyothiImg from '../../assets/press-andhrajyothi-barriers.jpg';
-import pressSakshiImg from '../../assets/press-sakshi-harithasena.jpg';
-
+const godavariAnnouncementsNewsImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725051/godhavari-ngo/assets/godavari-announcements-news.jpg';
+const newsCleanMilestoneImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725112/godhavari-ngo/assets/news-clean-milestone.jpg';
+const newsSchoolEcoclubImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725116/godhavari-ngo/assets/news-school-ecoclub.jpg';
+const newsTreeSurvivalImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725117/godhavari-ngo/assets/news-tree-survival.jpg';
+const newsCivicAwardImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725111/godhavari-ngo/assets/news-civic-award.jpg';
+const newsCanalBarrierImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725111/godhavari-ngo/assets/news-canal-barrier.jpg';
+const newsTempleAllianceImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725116/godhavari-ngo/assets/news-temple-alliance.jpg';
+const newsGalleryReportingImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725114/godhavari-ngo/assets/news-gallery-reporting.jpg';
+const newsGalleryCommunityImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725113/godhavari-ngo/assets/news-gallery-community.jpg';
+const newsGalleryPressmeetImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725113/godhavari-ngo/assets/news-gallery-pressmeet.jpg';
+const pressEenaduImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725132/godhavari-ngo/assets/press-eenadu-cleanliness.jpg';
+const pressTheHinduImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725134/godhavari-ngo/assets/press-thehindu-shoreline.jpg';
+const pressAndhraJyothiImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725130/godhavari-ngo/assets/press-andhrajyothi-barriers.jpg';
+const pressSakshiImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725132/godhavari-ngo/assets/press-sakshi-harithasena.jpg';
 import { 
   Megaphone, 
   Sparkles, 

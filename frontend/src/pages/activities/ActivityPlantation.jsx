@@ -1,13 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import godavariTreePlantationImg from '../../assets/godavari-tree-plantation.jpg';
-import godavariSaplingGuardImg from '../../assets/godavari-sapling-guard.jpg';
-import treeNeemImg from '../../assets/tree-neem.jpg';
-import treeKanugaImg from '../../assets/tree-kanuga.jpg';
-import treePeepalImg from '../../assets/tree-peepal.jpg';
-import treeJamunImg from '../../assets/tree-jamun.png';
-import riparianForestImg from '../../assets/riparian-forest.jpg';
-import riverbankCanopyImg from '../../assets/riverbank-canopy.jpg';
+const godavariTreePlantationImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725067/godhavari-ngo/assets/godavari-tree-plantation.jpg';
+const godavariSaplingGuardImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725066/godhavari-ngo/assets/godavari-sapling-guard.jpg';
+const treeNeemImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725172/godhavari-ngo/assets/tree-neem.jpg';
+const treeKanugaImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725172/godhavari-ngo/assets/tree-kanuga.jpg';
+const treePeepalImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725173/godhavari-ngo/assets/tree-peepal.jpg';
+const treeJamunImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725169/godhavari-ngo/assets/tree-jamun.png';
+const riparianForestImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725150/godhavari-ngo/assets/riparian-forest.jpg';
+const riverbankCanopyImg = 'https://res.cloudinary.com/ddgjubbbx/image/upload/f_auto,q_auto:good,w_1080,c_limit/v1796725154/godhavari-ngo/assets/riverbank-canopy.jpg';
 import { 
   Sprout, 
   TreeDeciduous, 
