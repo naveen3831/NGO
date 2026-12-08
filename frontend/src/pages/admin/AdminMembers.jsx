@@ -25,7 +25,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit2,
-  Eye,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -1508,16 +1507,6 @@ const AdminMembers = () => {
                 <Edit2 size={13} />
                 <span>Edit Profile</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setShowViewModal(false)}
-                className="ref-btn-refresh"
-                style={{ fontSize: '0.82rem', padding: '0.5rem 1rem', cursor: 'pointer' }}
-              >
-                <X size={15} />
-                <span>Close</span>
-              </button>
             </div>
           </div>
 
@@ -2302,7 +2291,7 @@ const AdminMembers = () => {
                       <th style={{ minWidth: '220px' }}>CONTACT INFORMATION</th>
                       <th style={{ minWidth: '145px', textAlign: 'center' }}>MEMBERSHIP TIER</th>
                       <th style={{ minWidth: '115px', textAlign: 'center' }}>STATUS</th>
-                      <th style={{ minWidth: '125px', textAlign: 'center' }}>ACTIONS</th>
+                      <th style={{ width: '14%', textAlign: 'center' }}>ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2401,15 +2390,6 @@ const AdminMembers = () => {
                             <div className="ref-actions-container" style={{ justifyContent: 'center' }}>
                               <button
                                 type="button"
-                                onClick={() => openViewModal(m)}
-                                className="ref-act-btn view"
-                                title="View Member Dossier"
-                                aria-label="View Details"
-                              >
-                                <Eye size={13} />
-                              </button>
-                              <button
-                                type="button"
                                 onClick={() => openEditModal(m)}
                                 className="ref-act-btn edit"
                                 title="Edit Member Profile"
@@ -2446,7 +2426,7 @@ const AdminMembers = () => {
                       <th style={{ minWidth: '115px', textAlign: 'center' }}>STATUS</th>
                       <th style={{ minWidth: '120px' }}>VALID UNTIL</th>
                       <th style={{ minWidth: '145px' }}>FEE &amp; PAYMENT</th>
-                      <th style={{ minWidth: '125px', textAlign: 'center' }}>ACTIONS</th>
+                      <th style={{ width: '14%', textAlign: 'center' }}>ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2542,15 +2522,6 @@ const AdminMembers = () => {
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="ref-actions-container" style={{ justifyContent: 'center' }}>
-                              <button
-                                type="button"
-                                onClick={() => openViewModal(m)}
-                                className="ref-act-btn view"
-                                title="View Membership Dossier"
-                                aria-label="View Details"
-                              >
-                                <Eye size={13} />
-                              </button>
                               <button
                                 type="button"
                                 onClick={() => openEditModal(m)}

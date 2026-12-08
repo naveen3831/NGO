@@ -1,5 +1,13 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import nodemailer from 'nodemailer';
 import WebsiteContent from '../models/WebsiteContent.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const FRONTEND_PUBLIC_DIR = path.resolve(__dirname, '../../../frontend/public');
+const DEFAULT_LOGO_FILE = path.join(FRONTEND_PUBLIC_DIR, 'favicon.png');
 
 const DEFAULT_ORG_NAME = 'Godhavari Nadhi Paryavarana Parishubratha';
 const DEFAULT_TAGLINE =
@@ -39,13 +47,38 @@ export const getBrandingConfig = async () => {
   }
 };
 
-const resolveLogoForEmail = (logoUrl) => {
-  if (!logoUrl) {
+const resolveLocalFileAttachment = (filePath) => {
+  if (!filePath || !fs.existsSync(filePath)) {
     return { logoSrc: '', attachments: [] };
   }
+  const ext = path.extname(filePath).toLowerCase().replace('.', '') || 'png';
+  const mimeMap = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    webp: 'image/webp',
+    gif: 'image/gif',
+  };
+  const contentType = mimeMap[ext];
+  if (!contentType) {
+    return { logoSrc: '', attachments: [] };
+  }
+  return {
+    logoSrc: 'cid:ngo-org-logo',
+    attachments: [
+      {
+        filename: `logo.${ext}`,
+        content: fs.readFileSync(filePath),
+        cid: 'ngo-org-logo',
+        contentType,
+      },
+    ],
+  };
+};
 
+const resolveLogoForEmail = (logoUrl) => {
   // Support base64 data URIs uploaded from Admin Website Content via CID inline attachment
-  const dataUriMatch = logoUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  const dataUriMatch = logoUrl?.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
   if (dataUriMatch) {
     const mimeType = dataUriMatch[1];
     const ext = mimeType.split('/')[1]?.replace(/[^a-zA-Z0-9]/g, '') || 'png';
@@ -62,16 +95,29 @@ const resolveLogoForEmail = (logoUrl) => {
     };
   }
 
-  if (/^https?:\/\//i.test(logoUrl)) {
+  // Use public http(s) URLs directly (ignore localhost URLs since external mail clients cannot reach them)
+  if (logoUrl && /^https?:\/\//i.test(logoUrl) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(logoUrl)) {
     return { logoSrc: logoUrl, attachments: [] };
   }
 
-  const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5174').replace(/\/+$/, '');
-  if (logoUrl.startsWith('/')) {
-    return { logoSrc: `${clientUrl}${logoUrl}`, attachments: [] };
+  // Resolve local relative path or localhost path against frontend/public, falling back to the website's favicon.png
+  let relativePath = '';
+  if (logoUrl && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/.*)$/i.test(logoUrl)) {
+    relativePath = logoUrl.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, '');
+  } else if (logoUrl && logoUrl.startsWith('/')) {
+    relativePath = logoUrl;
   }
 
-  return { logoSrc: '', attachments: [] };
+  if (relativePath) {
+    const cleanRel = relativePath.split('?')[0].replace(/^\/+/, '');
+    const candidate = path.resolve(FRONTEND_PUBLIC_DIR, cleanRel);
+    if (candidate.startsWith(FRONTEND_PUBLIC_DIR)) {
+      const localMatch = resolveLocalFileAttachment(candidate);
+      if (localMatch.logoSrc) return localMatch;
+    }
+  }
+
+  return resolveLocalFileAttachment(DEFAULT_LOGO_FILE);
 };
 
 const createTransporter = () => {

@@ -48,6 +48,9 @@ const MemberCard = () => {
   }, [loadBranding]);
 
   useRealtimeRefresh('website', loadBranding);
+  useRealtimeRefresh(['members', 'memberships', 'users', 'profile'], () => {
+    refreshProfile?.();
+  });
 
   const isVolunteer = user?.role?.toLowerCase() === 'volunteer';
   const roleLabel = isVolunteer ? 'Volunteer' : 'Member';

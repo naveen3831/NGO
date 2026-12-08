@@ -279,7 +279,15 @@ export const updateMemberById = async (req, res, next) => {
     }
 
     if (membership) {
-      if (membershipType) membership.membershipType = membershipType;
+      if (membershipType) {
+      membership.membershipType = membershipType;
+      if (membershipType === 'Volunteer Member') {
+        await User.findByIdAndUpdate(req.params.id, {
+          role: 'volunteer',
+          designation: 'Volunteer Member',
+        });
+      }
+    }
       if (status) membership.status = status;
       if (validTo) membership.validTo = new Date(validTo);
       if (feePaid !== undefined) membership.feePaid = Number(feePaid);
@@ -334,7 +342,15 @@ export const updateMembershipStatus = async (req, res, next) => {
         });
       }
     }
-    if (membershipType) membership.membershipType = membershipType;
+    if (membershipType) {
+      membership.membershipType = membershipType;
+      if (membershipType === 'Volunteer Member') {
+        await User.findByIdAndUpdate(membership.user, {
+          role: 'volunteer',
+          designation: 'Volunteer Member',
+        });
+      }
+    }
     if (validTo) membership.validTo = new Date(validTo);
     if (feePaid !== undefined) membership.feePaid = feePaid;
     if (paymentStatus) membership.paymentStatus = paymentStatus;
@@ -385,6 +401,8 @@ export const updateMembershipStatus = async (req, res, next) => {
 
     emitRealtimeUpdate('members', 'updated', req.params.id);
     emitRealtimeUpdate('memberships', 'updated', updatedMembership._id);
+    emitRealtimeUpdate('profile', 'updated', req.params.id);
+    emitRealtimeUpdate('notifications', 'created');
     res.json(updatedMembership);
   } catch (error) {
     next(error);
@@ -476,7 +494,15 @@ export const updateMembershipById = async (req, res, next) => {
         });
       }
     }
-    if (membershipType) membership.membershipType = membershipType;
+    if (membershipType) {
+      membership.membershipType = membershipType;
+      if (membershipType === 'Volunteer Member') {
+        await User.findByIdAndUpdate(membership.user, {
+          role: 'volunteer',
+          designation: 'Volunteer Member',
+        });
+      }
+    }
     if (validTo) membership.validTo = new Date(validTo);
     if (feePaid !== undefined) membership.feePaid = feePaid;
     if (paymentStatus) membership.paymentStatus = paymentStatus;
@@ -601,28 +627,72 @@ export const reviewMembershipTierRequest = async (req, res, next) => {
       });
     }
 
+    const targetTier = membershipType || membership.requestedTier || 'Volunteer Member';
+
     if (action === 'approve') {
-      const targetTier = membershipType || membership.requestedTier || 'Volunteer Member';
       membership.membershipType = targetTier;
+      membership.status = 'Active';
       membership.tierRequestStatus = 'Approved';
       membership.requestedTier = null;
       membership.approvedBy = req.user._id;
-      if (targetTier === 'Volunteer Member' && (!user.designation || user.designation === 'General Member')) {
-        user.designation = 'Volunteer Member';
-        await user.save();
+      user.accountStatus = 'Active';
+      user.isActive = true;
+      if (targetTier === 'Volunteer Member') {
+        user.role = 'volunteer';
+        if (!user.designation || user.designation === 'General Member') {
+          user.designation = 'Volunteer Member';
+        }
       }
+      await user.save();
     } else {
       membership.tierRequestStatus = 'Rejected';
       membership.requestedTier = null;
     }
 
     const updatedMembership = await membership.save();
+
+    await Notification.create({
+      title: action === 'approve' ? `${targetTier} Request Approved` : `${targetTier} Request Declined`,
+      message:
+        action === 'approve'
+          ? `Your request for ${targetTier} access has been approved by the administrator.`
+          : `Your request for ${targetTier} access was declined by the administrator.`,
+      type: 'Membership Update',
+      targetAudience: 'Specific Member',
+      recipient: user._id,
+      sentBy: req.user._id,
+    });
+
+    let emailSent = false;
+    if (user.email) {
+      if (action === 'approve') {
+        emailSent = await sendApprovalEmail({
+          to: user.email,
+          name: user.name,
+          memberId: user.memberId || updatedMembership.membershipNumber,
+          membershipType: updatedMembership.membershipType,
+          validTo: updatedMembership.validTo,
+        });
+      } else {
+        emailSent = await sendRejectionEmail({
+          to: user.email,
+          name: user.name,
+          memberId: user.memberId || updatedMembership.membershipNumber,
+          membershipType: targetTier,
+          reason: 'Tier upgrade request was declined by the administrator.',
+        });
+      }
+    }
+
     emitRealtimeUpdate('memberships', 'updated', updatedMembership._id);
     emitRealtimeUpdate('members', 'updated', user._id);
+    emitRealtimeUpdate('profile', 'updated', user._id);
+    emitRealtimeUpdate('notifications', 'created');
     res.json({
       message: action === 'approve' ? `Access granted as ${updatedMembership.membershipType}` : 'Tier request declined',
       membership: updatedMembership,
       user,
+      emailSent,
     });
   } catch (error) {
     next(error);

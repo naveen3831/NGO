@@ -298,43 +298,25 @@ const AdminContacts = () => {
                     gap: '0.65rem',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap' }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                        <h3 style={{ margin: 0, fontSize: '1.02rem', color: '#0f172a', fontWeight: 700 }}>{msg.subject}</h3>
-                        <span
-                          style={{
-                            fontSize: '0.73rem',
-                            fontWeight: 700,
-                            padding: '2px 10px',
-                            borderRadius: '999px',
-                            background: badge.bg,
-                            color: badge.color,
-                            border: `1px solid ${badge.border}`,
-                          }}
-                        >
-                          {msg.status || 'New'}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '0.3rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
-                        <span>
-                          From: <strong style={{ color: '#334155' }}>{msg.name}</strong>
-                        </span>
-                        <a href={`mailto:${msg.email}`} style={{ color: '#047857', textDecoration: 'none', fontWeight: 600 }}>
-                          {msg.email}
-                        </a>
-                        {msg.phone && (
-                          <a href={`tel:${msg.phone}`} style={{ color: '#475569', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                            <Phone size={12} /> {msg.phone}
-                          </a>
-                        )}
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                          <Clock size={12} /> {dateStr}
-                        </span>
-                      </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', minWidth: 0 }}>
+                      <h3 style={{ margin: 0, fontSize: '1.02rem', color: '#0f172a', fontWeight: 700 }}>{msg.subject}</h3>
+                      <span
+                        style={{
+                          fontSize: '0.73rem',
+                          fontWeight: 700,
+                          padding: '2px 10px',
+                          borderRadius: '999px',
+                          background: badge.bg,
+                          color: badge.color,
+                          border: `1px solid ${badge.border}`,
+                        }}
+                      >
+                        {msg.status || 'New'}
+                      </span>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center', flexShrink: 0 }}>
                       <button
                         type="button"
                         onClick={() => setViewTarget(msg)}
@@ -393,6 +375,23 @@ const AdminContacts = () => {
                         <Trash2 size={13} /> Delete
                       </button>
                     </div>
+                  </div>
+
+                  <div style={{ fontSize: '0.82rem', color: '#64748b', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+                    <span>
+                      From: <strong style={{ color: '#334155' }}>{msg.name}</strong>
+                    </span>
+                    <a href={`mailto:${msg.email}`} style={{ color: '#047857', textDecoration: 'none', fontWeight: 600 }}>
+                      {msg.email}
+                    </a>
+                    {msg.phone && (
+                      <a href={`tel:${msg.phone}`} style={{ color: '#475569', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px', whiteSpace: 'nowrap' }}>
+                        <Phone size={12} /> {msg.phone}
+                      </a>
+                    )}
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', whiteSpace: 'nowrap' }}>
+                      <Clock size={12} /> {dateStr}
+                    </span>
                   </div>
 
                   <p style={{ margin: 0, color: '#334155', fontSize: '0.9rem', lineHeight: 1.55 }}>{msg.message}</p>
