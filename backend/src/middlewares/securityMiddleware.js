@@ -9,19 +9,83 @@ export const cookieMiddleware = (req, res, next) => {
 };
 
 /**
- * Set baseline security HTTP response headers (Helmet-style hardening).
+ * Set baseline security HTTP response headers + strict Content-Security-Policy (CSP).
  */
 export const securityHeaders = (req, res, next) => {
+  const isProd = process.env.NODE_ENV === 'production';
+  const scriptSrc = isProd
+    ? "script-src 'self'"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+
+  const cspDirectives = [
+    "default-src 'self'",
+    scriptSrc,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https://res.cloudinary.com",
+    "connect-src 'self' ws: wss: https://res.cloudinary.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    ...(isProd ? ['upgrade-insecure-requests'] : []),
+  ].join('; ');
+
+  res.setHeader('Content-Security-Policy', cspDirectives);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('X-XSS-Protection', '0');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  if (process.env.NODE_ENV === 'production') {
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  if (isProd) {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
   next();
+};
+
+/**
+ * Prevent caching of sensitive authenticated API responses.
+ */
+export const noStoreSensitive = (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+};
+
+/**
+ * CSRF protection for cookie-authenticated state-changing requests.
+ */
+export const createCsrfOriginGuard = (allowedOrigins = []) => (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    return next();
+  }
+
+  const origin = req.headers.origin;
+  const referer = req.headers.referer;
+  const sourceUrl = origin || referer;
+
+  if (!sourceUrl) {
+    return next();
+  }
+
+  try {
+    const parsedOrigin = new URL(sourceUrl).origin;
+    const isAllowed =
+      allowedOrigins.includes(parsedOrigin) ||
+      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(parsedOrigin);
+    if (!isAllowed) {
+      return res.status(403).json({ message: 'CSRF check failed: untrusted request origin' });
+    }
+  } catch {
+    return res.status(403).json({ message: 'CSRF check failed: invalid request origin' });
+  }
+
+  return next();
 };
 
 const sanitizeObject = (obj) => {

@@ -9,6 +9,7 @@ import {
 } from '../utils/cloudinaryService.js';
 import { sendInquiryStatusEmail } from '../utils/emailService.js';
 import { emitRealtimeUpdate } from '../utils/socket.js';
+import { createAdminNotification } from '../utils/adminNotify.js';
 
 // @desc    Submit contact message from public Contact Us form
 // @route   POST /api/v1/public/contact
@@ -29,6 +30,12 @@ export const submitContactMessage = async (req, res, next) => {
     });
 
     emitRealtimeUpdate('contacts', 'created', created._id);
+    await createAdminNotification({
+      title: `New Contact Inquiry: ${created.subject}`,
+      message: `${created.name} (${created.email}) submitted a message: "${created.message.slice(0, 120)}${created.message.length > 120 ? '...' : ''}"`,
+      type: 'Contact Inquiry',
+      link: '/admin/contacts',
+    });
     res.status(201).json({
       message: 'Message received. Our secretariat will respond shortly.',
       contact: created,
@@ -236,6 +243,12 @@ export const createDonation = async (req, res, next) => {
     });
 
     emitRealtimeUpdate('donations', 'created', donation._id);
+    await createAdminNotification({
+      title: `New Donation Pledge: ₹${donation.amount}`,
+      message: `${donation.donorName} contributed ₹${donation.amount} toward ${donation.purpose} (${donation.paymentMethod}).`,
+      type: 'Donation',
+      link: '/admin/donations',
+    });
     res.status(201).json({
       message: 'Thank you for supporting River Godavari conservation!',
       donation,
@@ -290,6 +303,12 @@ export const subscribeNewsletter = async (req, res, next) => {
     }
 
     await NewsletterSubscriber.create({ email: normalized });
+    await createAdminNotification({
+      title: 'New Newsletter Subscriber',
+      message: `${normalized} subscribed to Godavari conservation updates.`,
+      type: 'Newsletter',
+      link: '/admin/notifications',
+    });
     res.status(201).json({ message: 'Subscribed successfully to our conservation updates!' });
   } catch (error) {
     next(error);

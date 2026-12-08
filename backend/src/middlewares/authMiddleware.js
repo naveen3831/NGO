@@ -9,17 +9,14 @@ import {
 } from '../utils/cookieUtils.js';
 
 const extractJwtFromRequest = (req) => {
+  if (req.cookies && typeof req.cookies[JWT_COOKIE_NAME] === 'string' && req.cookies[JWT_COOKIE_NAME].trim()) {
+    return req.cookies[JWT_COOKIE_NAME].trim();
+  }
   if (
     req.headers.authorization &&
     req.headers.authorization.startsWith('Bearer')
   ) {
     return req.headers.authorization.split(' ')[1];
-  }
-  if (req.cookies && typeof req.cookies[JWT_COOKIE_NAME] === 'string' && req.cookies[JWT_COOKIE_NAME].trim()) {
-    return req.cookies[JWT_COOKIE_NAME].trim();
-  }
-  if (req.query && typeof req.query.token === 'string' && req.query.token.trim()) {
-    return req.query.token.trim();
   }
   return '';
 };

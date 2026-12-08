@@ -20,8 +20,18 @@ const notificationSchema = new mongoose.Schema(
         'General Announcement',
         'Membership Update',
         'New Registration',
+        'Contact Inquiry',
+        'Event Join Request',
+        'Donation',
+        'Newsletter',
+        'Tier Request',
+        'Member Announcement',
       ],
       default: 'General Announcement',
+    },
+    link: {
+      type: String,
+      default: '/admin/members',
     },
     targetAudience: {
       type: String,
@@ -46,7 +56,7 @@ const notificationSchema = new mongoose.Schema(
     sentBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: false,
     },
   },
   {

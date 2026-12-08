@@ -76,7 +76,12 @@ export const updateMeeting = async (req, res, next) => {
       return res.status(404).json({ message: 'Meeting not found' });
     }
 
-    Object.assign(meeting, req.body);
+    const nextPayload = { ...req.body };
+    if (nextPayload.date) {
+      nextPayload.date = new Date(nextPayload.date);
+    }
+
+    Object.assign(meeting, nextPayload);
     const updatedMeeting = await meeting.save();
 
     emitRealtimeUpdate('meetings', 'updated', updatedMeeting._id);

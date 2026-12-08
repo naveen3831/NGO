@@ -18,6 +18,7 @@ import {
   Check,
   ArrowRight,
   Inbox,
+  Trash2,
 } from 'lucide-react';
 
 const AdminNotifications = () => {
@@ -70,11 +71,31 @@ const AdminNotifications = () => {
     return () => window.removeEventListener('ngo-admin-realtime', handleRealtime);
   }, []);
 
-  useRealtimeRefresh(['notifications', 'members'], () => {
+  useRealtimeRefresh(['notifications', 'members', 'contacts', 'events', 'donations'], () => {
     fetchAllNotifications({ silent: true });
   });
 
-  const handleMarkInboxRead = async (notif, goToMembers = false) => {
+  const getNotificationAction = (notif) => {
+    const t = notif?.type || '';
+    if (notif?.link === '/admin/contacts' || t === 'Contact Inquiry') {
+      return { path: '/admin/contacts', label: 'Open Contact Messages' };
+    }
+    if (notif?.link === '/admin/events' || t === 'Event Join Request') {
+      return { path: '/admin/events', label: 'Review in Events' };
+    }
+    if (notif?.link === '/admin/donations' || t === 'Donation') {
+      return { path: '/admin/donations', label: 'View Donations' };
+    }
+    if (notif?.link === '/admin/announcements' || t === 'Member Announcement') {
+      return { path: '/admin/announcements', label: 'View Announcements' };
+    }
+    if (notif?.link === '/admin/notifications' || t === 'Newsletter') {
+      return null;
+    }
+    return { path: notif?.link || '/admin/members', label: 'Verify in Members' };
+  };
+
+  const handleMarkInboxRead = async (notif, targetPath = null) => {
     if (!notif.isRead) {
       try {
         await API.patch(`/admin/notifications/${notif._id}/read`);
@@ -87,8 +108,18 @@ const AdminNotifications = () => {
         // Ignore
       }
     }
-    if (goToMembers) {
-      navigate('/admin/members');
+    if (targetPath) {
+      navigate(targetPath);
+    }
+  };
+
+  const handleDeleteInboxNotif = async (notifId) => {
+    try {
+      await API.delete(`/admin/notifications/${notifId}`);
+      setInbox((prev) => prev.filter((item) => item._id !== notifId));
+      window.dispatchEvent(new Event('ngo-admin-notifications-sync'));
+    } catch {
+      setFeedback({ type: 'error', text: 'Failed to delete notification.' });
     }
   };
 
@@ -160,43 +191,6 @@ const AdminNotifications = () => {
 
   return (
     <div className="eco-cms-page">
-      {/* 1. Full-Page Header */}
-      <div className="eco-cms-header-row">
-        <div className="eco-cms-header-info">
-          <div className="eco-cms-badge-row">
-            <span className="eco-cms-live-badge">
-              <span className="live-dot-pulse"></span>
-              Live Notifications Center &amp; Broadcasts &bull; Full Page View
-            </span>
-          </div>
-          <h1 className="eco-cms-main-title">Notifications &amp; Member Alerts</h1>
-          <p className="eco-cms-sub-title">
-            Review real-time registration notifications and dispatch announcements or urgent alerts across all members.
-          </p>
-        </div>
-
-        <div className="eco-cms-header-actions">
-          <button
-            type="button"
-            onClick={() => fetchAllNotifications()}
-            className="eco-cms-btn-secondary"
-            disabled={loading}
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            <span>Refresh</span>
-          </button>
-          {unreadInboxCount > 0 && (
-            <button
-              type="button"
-              onClick={handleMarkAllInboxRead}
-              className="eco-cms-btn-primary"
-            >
-              <Check size={15} />
-              <span>Mark All Read ({unreadInboxCount})</span>
-            </button>
-          )}
-        </div>
-      </div>
 
       {/* 2. Feedback Alert Banner */}
       {feedback.text && (
@@ -243,6 +237,17 @@ const AdminNotifications = () => {
             <span>Incoming Admin Alerts &amp; New Registrations</span>
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            {unreadInboxCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllInboxRead}
+                className="eco-cms-btn-secondary"
+                style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem' }}
+              >
+                <Check size={13} />
+                <span>Mark All Read</span>
+              </button>
+            )}
             <span
               style={{
                 background: unreadInboxCount > 0 ? '#dcfce7' : '#f1f5f9',
@@ -314,7 +319,7 @@ const AdminNotifications = () => {
                     {!notif.isRead && (
                       <button
                         type="button"
-                        onClick={() => handleMarkInboxRead(notif, false)}
+                        onClick={() => handleMarkInboxRead(notif, null)}
                         style={{
                           background: '#ffffff',
                           color: '#065f46',
@@ -329,25 +334,38 @@ const AdminNotifications = () => {
                         Mark Read
                       </button>
                     )}
+                    {(() => {
+                      const action = getNotificationAction(notif);
+                      return action ? (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkInboxRead(notif, action.path)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            background: '#059669',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '0.42rem 0.85rem',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span>{action.label}</span>
+                          <ArrowRight size={13} />
+                        </button>
+                      ) : null;
+                    })()}
                     <button
                       type="button"
-                      onClick={() => handleMarkInboxRead(notif, true)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.35rem',
-                        background: '#059669',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '8px',
-                        padding: '0.42rem 0.85rem',
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
+                      onClick={() => handleDeleteInboxNotif(notif._id)}
+                      className="eco-btn-delete-card"
+                      title="Delete notification"
                     >
-                      <span>Verify in Members</span>
-                      <ArrowRight size={13} />
+                      <Trash2 size={13} />
                     </button>
                   </div>
                 </div>

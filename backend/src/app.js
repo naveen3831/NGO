@@ -12,6 +12,8 @@ import {
   securityHeaders,
   sanitizeInput,
   apiRateLimiter,
+  noStoreSensitive,
+  createCsrfOriginGuard,
 } from './middlewares/securityMiddleware.js';
 
 const app = express();
@@ -51,10 +53,17 @@ app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 
 app.use(cookieMiddleware);
+app.use(createCsrfOriginGuard(allowedOrigins));
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 app.use(sanitizeInput);
 app.use('/api', apiRateLimiter);
+app.use('/api/v1/auth', noStoreSensitive);
+app.use('/api/v1/admin', noStoreSensitive);
+app.use('/api/v1/member', noStoreSensitive);
+app.use('/api/auth', noStoreSensitive);
+app.use('/api/admin', noStoreSensitive);
+app.use('/api/member', noStoreSensitive);
 
 if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));

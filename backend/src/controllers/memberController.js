@@ -10,6 +10,7 @@ import {
 import { broadcastAdminEvent } from '../utils/realtimeHub.js';
 import { resolveCloudinaryImage } from '../utils/cloudinaryService.js';
 import { emitRealtimeUpdate } from '../utils/socket.js';
+import { createAdminNotification } from '../utils/adminNotify.js';
 
 // @desc    Get all members with search, filter, and pagination
 // @route   GET /api/v1/admin/members
@@ -598,6 +599,14 @@ export const requestMembershipTier = async (req, res, next) => {
 
     emitRealtimeUpdate('memberships', 'updated', membership._id);
     emitRealtimeUpdate('members', 'updated', req.user._id);
+    await createAdminNotification({
+      title: `Tier Upgrade Request: ${req.user.name}`,
+      message: `${req.user.name} (${req.user.memberId || req.user.email}) requested upgrade to ${requestedTier}.`,
+      type: 'Tier Request',
+      link: '/admin/members',
+      recipient: req.user._id,
+      sentBy: req.user._id,
+    });
     res.json({
       message: `${requestedTier} request submitted for admin approval.`,
       membership,

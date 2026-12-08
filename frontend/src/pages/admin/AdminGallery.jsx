@@ -450,28 +450,37 @@ const AdminGallery = () => {
         </div>
       )}
 
-      {/* Top Toolbar Card: Search, Category Filters, + Add Button */}
-      <div className="clean-content-box" style={{ marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#064e3b', margin: '0 0 0.2rem' }}>
-              <ImageIcon size={20} /> Gallery Management ({items.length})
-            </h2>
-            <p style={{ margin: 0, fontSize: '0.84rem', color: '#64748b' }}>
-              Create, preview, edit, and remove NGO gallery photos stored on Cloudinary &amp; MongoDB.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowCreateForm((prev) => !prev)}
-            className="btn btn-primary"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-          >
-            {showCreateForm ? <X size={16} /> : <Plus size={16} />}
-            <span>{showCreateForm ? 'Close Form' : 'Add Gallery Photo'}</span>
-          </button>
+      {/* Top Toolbar Card */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '1rem',
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: '14px',
+          padding: '0.9rem 1.25rem',
+          marginBottom: '1.25rem',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flex: '1 1 280px' }}>
+          <ImageIcon size={18} style={{ color: '#047857', flexShrink: 0 }} />
+          <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: 500, color: '#475569', lineHeight: 1.45 }}>
+            Create, preview, edit, and remove NGO gallery photos ({items.length} total).
+          </p>
         </div>
-
+        <button
+          type="button"
+          onClick={() => setShowCreateForm((prev) => !prev)}
+          className="btn btn-primary"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+        >
+          {showCreateForm ? <X size={16} /> : <Plus size={16} />}
+          <span>{showCreateForm ? 'Close Form' : 'Add Gallery Photo'}</span>
+        </button>
       </div>
 
       {/* Gallery Grid Card */}

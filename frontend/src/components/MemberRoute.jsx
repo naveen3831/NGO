@@ -8,7 +8,7 @@ const MemberRoute = ({ children, requiredRole = '' }) => {
   const navigate = useNavigate();
 
   if (loading) {
-    return <div className="route-loading">Verifying authentication...</div>;
+    return null;
   }
 
   if (!user) {

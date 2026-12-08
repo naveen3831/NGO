@@ -1019,16 +1019,27 @@ const AdminAnnouncements = () => {
 
   return (
     <div className="ref-members-page">
-      {/* 1. Header Matching Redesigned Design */}
-      <div className="ref-members-header">
-        <div className="ref-header-left">
-          <div className="ref-header-icon-box">
-            <Megaphone size={24} />
-          </div>
-          <div className="ref-header-text">
-            <h2>Official Bulletins & Notices</h2>
-            <p>Publish river cleanliness alerts, ecological notices, and circulars for citizens and members.</p>
-          </div>
+      {/* 1. Compact Action Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '1rem',
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: '14px',
+          padding: '0.9rem 1.25rem',
+          marginBottom: '1.25rem',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flex: '1 1 280px' }}>
+          <Megaphone size={18} style={{ color: '#047857', flexShrink: 0 }} />
+          <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: 500, color: '#475569', lineHeight: 1.45 }}>
+            Publish river cleanliness alerts, ecological notices, and circulars for citizens and members.
+          </p>
         </div>
 
         <div className="ref-header-actions">

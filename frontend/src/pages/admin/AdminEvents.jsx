@@ -1164,16 +1164,27 @@ const AdminEvents = () => {
 
   return (
     <div className="ref-events-page">
-      {/* 1. Header Row */}
-      <div className="ref-header-row">
-        <div className="ref-header-left">
-          <div className="ref-header-icon-box">
-            <Calendar size={22} />
-          </div>
-          <div className="ref-header-text">
-            <h2>Cleanliness Drives & Activities</h2>
-            <p>Schedule, manage, and coordinate community riverfront cleanliness drives and awareness events.</p>
-          </div>
+      {/* 1. Compact Action Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '1rem',
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: '14px',
+          padding: '0.9rem 1.25rem',
+          marginBottom: '1.25rem',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flex: '1 1 280px' }}>
+          <Calendar size={18} style={{ color: '#047857', flexShrink: 0 }} />
+          <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: 500, color: '#475569', lineHeight: 1.45 }}>
+            Schedule, manage, and coordinate community riverfront cleanliness drives and awareness events.
+          </p>
         </div>
 
         <div className="ref-header-actions">

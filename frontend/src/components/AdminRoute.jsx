@@ -8,7 +8,7 @@ const AdminRoute = ({ children }) => {
   const navigate = useNavigate();
 
   if (loading) {
-    return <div className="route-loading">Verifying administrative access...</div>;
+    return null;
   }
 
   if (user && isSuspended) {

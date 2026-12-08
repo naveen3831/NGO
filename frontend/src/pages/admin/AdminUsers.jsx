@@ -504,29 +504,14 @@ const AdminUsers = () => {
   // Security Audit Logs
   const [auditLogs, setAuditLogs] = useState([]);
 
-  // Fetch Users & Audit Logs
+  // Fetch Users & Audit Logs strictly from backend
   const fetchRbacData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
       const res = await api.get('/admin/rbac/overview');
-      if (res.data?.users && Array.isArray(res.data.users) && res.data.users.length > 0) {
-        setUsers(res.data.users);
-      } else {
-        const saved = localStorage.getItem('ngo_rbac_users_v3');
-        if (saved) {
-          setUsers(JSON.parse(saved));
-        } else {
-          setUsers(initialDefaultUsers);
-          localStorage.setItem('ngo_rbac_users_v3', JSON.stringify(initialDefaultUsers));
-        }
-      }
-    } catch (err) {
-      const saved = localStorage.getItem('ngo_rbac_users_v3');
-      if (saved) {
-        setUsers(JSON.parse(saved));
-      } else {
-        setUsers(initialDefaultUsers);
-      }
+      setUsers(Array.isArray(res.data?.users) ? res.data.users : []);
+    } catch {
+      setUsers([]);
     } finally {
       setLoading(false);
     }

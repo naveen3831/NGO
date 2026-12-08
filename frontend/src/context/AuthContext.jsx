@@ -44,11 +44,7 @@ export const AuthProvider = ({ children }) => {
 
   const syncFromMeResponse = useCallback((data) => {
     if (!data?.user) return;
-    setUser((prev) => {
-      if (sameJson(prev, data.user)) return prev;
-      localStorage.setItem('userInfo', JSON.stringify(data.user));
-      return data.user;
-    });
+    setUser((prev) => (sameJson(prev, data.user) ? prev : data.user));
     setMembership((prev) => {
       const next = data.membership || null;
       return sameJson(prev, next) ? prev : next;
@@ -59,25 +55,25 @@ export const AuthProvider = ({ children }) => {
     setSuspendedReason((prev) => (prev === nextReason ? prev : nextReason));
   }, []);
 
-  // Load stored credentials & validate HttpOnly cookie + MongoDB session on boot
+  // Validate HttpOnly JWT & MongoDB session directly from backend on boot (zero frontend storage)
   useEffect(() => {
     const initializeAuth = async () => {
-      const storedToken = localStorage.getItem('token');
-      const storedUser = localStorage.getItem('userInfo');
+      try {
+        localStorage.removeItem('token');
+        localStorage.removeItem('userInfo');
+      } catch {
+        // Ignore storage errors
+      }
 
-      if (storedToken && storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-          const { data } = await API.get('/auth/me');
-          syncFromMeResponse(data);
-        } catch (err) {
-          console.warn('Session expired or network issue:', err.message);
-          if (err.response?.status === 401) {
-            setUser(null);
-            setMembership(null);
-            setSuspendedOverride(false);
-            setSuspendedReason('');
-          }
+      try {
+        const { data } = await API.get('/auth/me');
+        syncFromMeResponse(data);
+      } catch (err) {
+        if (err.response?.status === 401) {
+          setUser(null);
+          setMembership(null);
+          setSuspendedOverride(false);
+          setSuspendedReason('');
         }
       }
       setLoading(false);
@@ -98,10 +94,8 @@ export const AuthProvider = ({ children }) => {
     return () => window.removeEventListener('ngo:session-expired', handleSessionExpired);
   }, []);
 
-  // Refresh profile & membership
+  // Refresh profile & membership strictly from backend
   const refreshProfile = useCallback(async () => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
     try {
       const { data } = await API.get('/auth/me');
       syncFromMeResponse(data);
@@ -161,8 +155,6 @@ export const AuthProvider = ({ children }) => {
       setMembership(data.membership || null);
       setSuspendedOverride(false);
       setSuspendedReason('');
-      localStorage.setItem('userInfo', JSON.stringify(data));
-      localStorage.setItem('token', data.token);
       return data;
     } catch (err) {
       if (err.response?.status !== 404) {
@@ -190,8 +182,6 @@ export const AuthProvider = ({ children }) => {
     setUser(data);
     setSuspendedOverride(false);
     setSuspendedReason('');
-    localStorage.setItem('userInfo', JSON.stringify(data));
-    localStorage.setItem('token', data.token);
     return data;
   };
 
@@ -206,8 +196,6 @@ export const AuthProvider = ({ children }) => {
     setMembership(data.membership || null);
     setSuspendedOverride(false);
     setSuspendedReason('');
-    localStorage.setItem('userInfo', JSON.stringify(data));
-    localStorage.setItem('token', data.token);
     return data;
   };
 
@@ -220,11 +208,7 @@ export const AuthProvider = ({ children }) => {
   // Update logged-in user's portrait image across session & components
   const updateAvatar = async (avatarDataUrl) => {
     const { data } = await API.patch('/auth/avatar', { avatar: avatarDataUrl });
-    setUser((prev) => {
-      const next = { ...(prev || {}), ...(data.user || {}), avatar: data.avatar ?? avatarDataUrl };
-      localStorage.setItem('userInfo', JSON.stringify(next));
-      return next;
-    });
+    setUser((prev) => ({ ...(prev || {}), ...(data.user || {}), avatar: data.avatar ?? avatarDataUrl }));
     return data;
   };
 
@@ -235,8 +219,6 @@ export const AuthProvider = ({ children }) => {
     setMembership(null);
     setSuspendedOverride(false);
     setSuspendedReason('');
-    localStorage.removeItem('userInfo');
-    localStorage.removeItem('token');
   };
 
   const isSuspended = checkAccountSuspended(user, membership, suspendedOverride);

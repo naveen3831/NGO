@@ -148,7 +148,7 @@ const Home = () => {
               className="eco-hero-panorama-img"
               loading="eager"
               decoding="async"
-              fetchPriority="high"
+              fetchpriority="high"
             />
             <div className="eco-hero-scrim" aria-hidden="true" />
 

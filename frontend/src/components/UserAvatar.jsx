@@ -140,8 +140,7 @@ export const PortraitUploadField = ({
                 setUploadedCloud(false);
                 try {
                   const compressed = await compressPortraitImage(file);
-                  const hasToken = Boolean(localStorage.getItem('token'));
-                  if (hasToken) {
+                  try {
                     const uploaded = await uploadImageToCloud(
                       compressed,
                       'avatars',
@@ -149,8 +148,12 @@ export const PortraitUploadField = ({
                     );
                     onChange(uploaded.url);
                     setUploadedCloud(true);
-                  } else {
-                    onChange(compressed);
+                  } catch (uploadErr) {
+                    if (uploadErr?.response?.status === 401) {
+                      onChange(compressed);
+                    } else {
+                      throw uploadErr;
+                    }
                   }
                 } catch (err) {
                   const msg =

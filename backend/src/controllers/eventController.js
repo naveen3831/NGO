@@ -1,6 +1,7 @@
 import Event from '../models/Event.js';
 import { resolveCloudinaryImage } from '../utils/cloudinaryService.js';
 import { emitRealtimeUpdate } from '../utils/socket.js';
+import { createAdminNotification } from '../utils/adminNotify.js';
 
 // @desc    Get all public events & cleanliness drives
 // @route   GET /api/v1/public/events
@@ -219,6 +220,14 @@ export const enrollInEvent = async (req, res, next) => {
     await event.save();
 
     emitRealtimeUpdate('events', 'updated', event._id);
+    await createAdminNotification({
+      title: `Volunteer Request: ${event.title}`,
+      message: `${req.user.name} (${req.user.memberId || req.user.email}) requested to volunteer for "${event.title}".`,
+      type: 'Event Join Request',
+      link: '/admin/events',
+      recipient: req.user._id,
+      sentBy: req.user._id,
+    });
     res.status(201).json({
       message: 'Volunteer request sent to Admin for approval.',
       status: 'Pending',
@@ -300,6 +309,12 @@ export const joinEventPublic = async (req, res, next) => {
     await event.save();
 
     emitRealtimeUpdate('events', 'updated', event._id);
+    await createAdminNotification({
+      title: `Event Join Request: ${event.title}`,
+      message: `${name.trim()} (${cleanEmail}) requested to join "${event.title}".`,
+      type: 'Event Join Request',
+      link: '/admin/events',
+    });
     res.status(201).json({
       message: 'Your join request has been sent to the Admin Dashboard for approval!',
       event,

@@ -1,6 +1,7 @@
 import Announcement from '../models/Announcement.js';
 import { resolveCloudinaryImage } from '../utils/cloudinaryService.js';
 import { emitRealtimeUpdate } from '../utils/socket.js';
+import { createAdminNotification } from '../utils/adminNotify.js';
 
 // @desc    Get public announcements
 // @route   GET /api/v1/public/announcements
@@ -55,6 +56,14 @@ export const createMemberAnnouncement = async (req, res, next) => {
 
     await announcement.populate('createdBy', 'name designation');
     emitRealtimeUpdate('announcements', 'created', announcement._id);
+    await createAdminNotification({
+      title: `New Member Bulletin: ${announcement.title}`,
+      message: `${req.user?.name || 'Member'} posted a ${announcement.category} bulletin.`,
+      type: 'Member Announcement',
+      link: '/admin/announcements',
+      recipient: req.user?._id,
+      sentBy: req.user?._id,
+    });
     res.status(201).json(announcement);
   } catch (error) {
     next(error);

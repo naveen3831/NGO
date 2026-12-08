@@ -45,52 +45,47 @@ const AdminLayout = () => {
   useEffect(() => {
     fetchAdminInbox();
 
-    const token = localStorage.getItem('token');
     const baseUrl = (API.defaults.baseURL || '/api/v1').replace(/\/+$/, '');
-    let eventSource = null;
+    let eventSource = new EventSource(
+      `${baseUrl}/admin/notifications/stream`,
+      { withCredentials: true }
+    );
 
-    if (token) {
-      eventSource = new EventSource(
-        `${baseUrl}/admin/notifications/stream?token=${encodeURIComponent(token)}`,
-        { withCredentials: true }
-      );
-
-      eventSource.addEventListener('new_registration', (event) => {
-        try {
-          const payload = JSON.parse(event.data);
-          if (payload.notification) {
-            setUnreadCount((prev) => prev + 1);
-          }
-          window.dispatchEvent(
-            new CustomEvent('ngo-admin-realtime', {
-              detail: { type: 'new_registration', ...payload },
-            })
-          );
-        } catch {
-          // Ignore malformed SSE payload
+    eventSource.addEventListener('new_registration', (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload.notification) {
+          setUnreadCount((prev) => prev + 1);
         }
-      });
+        window.dispatchEvent(
+          new CustomEvent('ngo-admin-realtime', {
+            detail: { type: 'new_registration', ...payload },
+          })
+        );
+      } catch {
+        // Ignore malformed SSE payload
+      }
+    });
 
-      eventSource.addEventListener('member_updated', (event) => {
-        try {
-          const payload = JSON.parse(event.data);
-          window.dispatchEvent(
-            new CustomEvent('ngo-admin-realtime', {
-              detail: { type: 'member_updated', ...payload },
-            })
-          );
-        } catch {
-          // Ignore malformed SSE payload
-        }
-      });
+    eventSource.addEventListener('member_updated', (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        window.dispatchEvent(
+          new CustomEvent('ngo-admin-realtime', {
+            detail: { type: 'member_updated', ...payload },
+          })
+        );
+      } catch {
+        // Ignore malformed SSE payload
+      }
+    });
 
-      eventSource.onerror = () => {
-        if (eventSource && eventSource.readyState === EventSource.CLOSED) {
-          eventSource.close();
-          eventSource = null;
-        }
-      };
-    }
+    eventSource.onerror = () => {
+      if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+        eventSource.close();
+        eventSource = null;
+      }
+    };
 
     const syncUnread = () => fetchAdminInbox();
     window.addEventListener('ngo-admin-notifications-sync', syncUnread);

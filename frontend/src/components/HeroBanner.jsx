@@ -75,7 +75,7 @@ const HeroBanner = ({
             className="eco-hero-panorama-img eco-subpage-panorama-img"
             loading="eager"
             decoding="async"
-            fetchPriority="high"
+            fetchpriority="high"
           />
           <div className={`eco-subpage-hero-scrim scrim-${placement}`} aria-hidden="true" />
 
